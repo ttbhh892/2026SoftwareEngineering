@@ -1,0 +1,31 @@
+sequenceDiagram
+    title UC-04 创建喂养计划并检查冲突
+    autonumber
+    actor V as 志愿者
+    participant UI as Web界面
+    participant API as 喂养管理API
+    participant P as 权限服务
+    participant DB as 喂养数据存储
+    participant N as 通知服务
+
+    V->>UI: 选择动物、时间、区域、食物和负责人
+    UI->>API: POST /feeding-plans
+    API->>P: 校验志愿者身份
+    alt 无志愿者权限
+        P-->>API: 权限不足
+        API-->>UI: 403
+        UI-->>V: 提示无权创建计划
+    else 权限有效
+        API->>DB: 查询同一动物的重叠计划
+        alt 存在时间冲突
+            DB-->>API: 冲突计划列表
+            API-->>UI: 409 与冲突详情
+            UI-->>V: 提示调整时间或取消提交
+        else 无冲突
+            API->>DB: 保存待执行计划
+            DB-->>API: planId
+            API->>N: 通知负责人
+            API-->>UI: 201 计划创建成功
+        end
+    end
+

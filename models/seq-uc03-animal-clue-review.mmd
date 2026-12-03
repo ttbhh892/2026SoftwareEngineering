@@ -1,0 +1,43 @@
+sequenceDiagram
+    title UC-03 提交并审核动物线索
+    autonumber
+    actor U as 普通用户
+    actor A as 管理员
+    participant UI as Web界面
+    participant API as 动物档案API
+    participant FS as 文件服务
+    participant DB as 动物数据存储
+
+    U->>UI: 填写动物特征、区域并选择照片
+    UI->>API: POST /animal-clues
+    API->>FS: 校验文件类型、大小并保存照片
+    alt 文件不安全或格式错误
+        FS-->>API: 校验失败
+        API-->>UI: 400 文件不符合要求
+    else 文件有效
+        FS-->>API: 文件标识
+        API->>DB: 保存待审核线索和大致区域
+        DB-->>API: clueId
+        API-->>UI: 201 线索已提交
+    end
+    A->>UI: 查看待审核线索
+    UI->>API: GET /admin/animal-clues/{id}
+    API->>DB: 校验管理员权限并读取线索
+    DB-->>API: 线索与候选动物档案
+    alt 创建新的正式档案
+        A->>UI: 选择“创建新档案”
+        UI->>API: POST /admin/animal-clues/{id}/approve-new
+        API->>DB: 创建动物档案并关联线索
+        API-->>UI: 200 新档案已公开
+    else 关联已有档案
+        A->>UI: 选择已有动物
+        UI->>API: POST /admin/animal-clues/{id}/link
+        API->>DB: 关联档案并记录处理结果
+        API-->>UI: 200 线索已归并
+    else 审核不通过
+        A->>UI: 填写拒绝原因
+        UI->>API: POST /admin/animal-clues/{id}/reject
+        API->>DB: 保存拒绝结果
+        API-->>UI: 200 审核已完成
+    end
+

@@ -1,0 +1,231 @@
+classDiagram
+    direction TB
+
+    class UserAccount["用户账号"] {
+        +string userId 用户ID
+        +string username 用户名
+        +string passwordHash 密码哈希
+        +UserRole role 用户角色
+        +AccountStatus status 账号状态
+        +authenticate(password) bool 验证密码
+        +changeRole(role) void 修改角色
+    }
+
+    class UserProfile["用户资料"] {
+        +string nickname 昵称
+        +string avatarUrl 头像地址
+        +string contactInfo 联系方式
+        +update(profile) void 修改资料
+    }
+
+    class LoginSession["登录会话"] {
+        +string sessionId 会话ID
+        +datetime expiresAt 过期时间
+        +bool revoked 是否撤销
+        +validate() bool 验证会话
+        +revoke() void 撤销会话
+    }
+
+    class VolunteerApplication["志愿者申请"] {
+        +string applicationId 申请ID
+        +string reason 申请原因
+        +string experience 相关经历
+        +ReviewStatus status 审核状态
+        +string reviewComment 审核意见
+        +submit() void 提交申请
+        +review(decision) void 审核申请
+    }
+
+    class Animal["动物档案"] {
+        +string animalId 动物ID
+        +string name 名称昵称
+        +AnimalType animalType 动物类型
+        +Gender gender 性别
+        +string appearance 外观特征
+        +HealthStatus healthStatus 健康状况
+        +AnimalStatus status 档案状态
+        +updateStatus(status) void 更新状态
+    }
+
+    class AnimalClue["动物线索"] {
+        +string clueId 线索ID
+        +string description 线索描述
+        +datetime foundAt 发现时间
+        +ReviewStatus status 审核状态
+        +string resolution 处理结果
+        +approve() void 审核通过
+        +reject(reason) void 审核拒绝
+    }
+
+    class ActivityArea["活动区域"] {
+        +string areaId 区域ID
+        +string areaName 区域名称
+        +string publicDescription 公开描述
+        +string privateDetail 内部位置说明
+        +bool active 是否启用
+    }
+
+    class AnimalStatusHistory["动物状态记录"] {
+        +string historyId 记录ID
+        +AnimalStatus fromStatus 原状态
+        +AnimalStatus toStatus 新状态
+        +string reason 变更原因
+        +datetime changedAt 变更时间
+    }
+
+    class MediaFile["媒体文件"] {
+        +string fileId 文件ID
+        +string fileName 文件名
+        +string mediaType 文件类型
+        +string storageUrl 存储地址
+        +long fileSize 文件大小
+        +validate() bool 安全校验
+    }
+
+    class FeedingPlan["喂养计划"] {
+        +string planId 计划ID
+        +date feedingDate 喂养日期
+        +time feedingTime 喂养时间
+        +string foodType 食物类型
+        +decimal expectedAmount 预计数量
+        +FeedingPlanStatus status 计划状态
+        +checkConflict() bool 检查冲突
+        +cancel() void 取消计划
+    }
+
+    class FeedingRecord["喂养记录"] {
+        +string recordId 记录ID
+        +datetime actualTime 实际时间
+        +string actualFood 实际食物
+        +decimal actualAmount 实际数量
+        +string observedStatus 现场状态
+        +string note 补充说明
+    }
+
+    class RescueClue["救助线索"] {
+        +string clueId 线索ID
+        +string description 事件描述
+        +RescueType rescueType 救助类型
+        +UrgencyLevel urgency 紧急程度
+        +string contactInfo 联系方式
+        +verify() void 核实线索
+        +convertToTask() RescueTask 转为任务
+    }
+
+    class RescueTask["救助任务"] {
+        +string taskId 任务ID
+        +string title 任务标题
+        +RescueType rescueType 救助类型
+        +UrgencyLevel urgency 紧急程度
+        +RescueTaskStatus status 任务状态
+        +join(volunteer) void 加入任务
+        +start() void 开始执行
+        +complete(result) void 完成任务
+        +cancel(reason) void 取消任务
+    }
+
+    class TaskParticipant["任务参与记录"] {
+        +string participantId 参与记录ID
+        +datetime joinedAt 加入时间
+        +datetime exitedAt 退出时间
+        +ParticipationStatus status 参与状态
+        +exit() void 退出任务
+    }
+
+    class RescueProgress["救助进度"] {
+        +string progressId 进度ID
+        +datetime recordedAt 记录时间
+        +string actionTaken 处理措施
+        +string result 救助结果
+        +string note 补充说明
+    }
+
+    class AdoptionListing["领养信息"] {
+        +string listingId 信息ID
+        +string adoptionRequirement 领养要求
+        +string description 补充说明
+        +PublishStatus status 发布状态
+        +datetime publishedAt 发布时间
+        +publish() void 发布信息
+        +close() void 结束发布
+    }
+
+    class AdoptionApplication["领养申请"] {
+        +string applicationId 申请ID
+        +string contactInfo 联系方式
+        +string reason 领养原因
+        +string livingEnvironment 居住环境
+        +string petExperience 养宠经验
+        +AdoptionStatus status 申请状态
+        +string reviewComment 审核意见
+        +withdraw() void 撤回申请
+        +review(decision) void 审核申请
+    }
+
+    class AdoptionRecord["领养交接记录"] {
+        +string recordId 交接记录ID
+        +datetime completedAt 完成时间
+        +string handoverNote 交接说明
+        +confirm() void 确认交接
+    }
+
+    class Notification["业务通知"] {
+        +string notificationId 通知ID
+        +string notificationType 通知类型
+        +string content 通知内容
+        +bool read 是否已读
+        +datetime createdAt 创建时间
+        +markRead() void 标记已读
+    }
+
+    class AuditLog["操作日志"] {
+        +string logId 日志ID
+        +string actionType 操作类型
+        +string targetType 对象类型
+        +string targetId 对象ID
+        +datetime operatedAt 操作时间
+    }
+
+    UserAccount "1" *-- "1" UserProfile : 拥有资料
+    UserAccount "1" *-- "0..*" LoginSession : 建立会话
+    UserAccount "1" -- "0..*" VolunteerApplication : 提交
+    VolunteerApplication "0..*" --> "0..1" UserAccount : 管理员审核
+
+    UserAccount "1" -- "0..*" AnimalClue : 提交
+    AnimalClue "0..*" --> "0..1" Animal : 审核后创建或关联
+    Animal "0..*" --> "1" ActivityArea : 活动于
+    Animal "1" *-- "0..*" AnimalStatusHistory : 状态历史
+    Animal "1" *-- "0..*" MediaFile : 动物照片
+    AnimalClue "1" *-- "0..*" MediaFile : 线索照片
+
+    Animal "1" -- "0..*" FeedingPlan : 安排
+    FeedingPlan "0..*" --> "1" ActivityArea : 执行区域
+    FeedingPlan "0..*" --> "1" UserAccount : 负责人
+    FeedingPlan "1" *-- "0..1" FeedingRecord : 完成记录
+    FeedingRecord "0..*" --> "1" UserAccount : 登记者
+    FeedingRecord "1" *-- "0..*" MediaFile : 现场照片
+
+    UserAccount "1" -- "0..*" RescueClue : 提交
+    RescueClue "0..*" --> "1" ActivityArea : 发生于
+    RescueClue "0..1" --> "0..1" Animal : 可能对应
+    RescueClue "0..1" --> "0..1" RescueTask : 核实后转换
+    RescueClue "1" *-- "0..*" MediaFile : 现场照片
+    RescueTask "0..*" --> "0..1" Animal : 救助对象
+    RescueTask "0..*" --> "1" ActivityArea : 发生于
+    RescueTask "0..*" --> "1" UserAccount : 创建人
+    RescueTask "1" *-- "0..*" TaskParticipant : 参与成员
+    TaskParticipant "0..*" --> "1" UserAccount : 志愿者
+    RescueTask "1" *-- "0..*" RescueProgress : 进度记录
+    RescueProgress "0..*" --> "1" UserAccount : 记录人
+
+    Animal "1" -- "0..*" AdoptionListing : 发布领养
+    AdoptionListing "1" *-- "0..*" AdoptionApplication : 收到申请
+    AdoptionListing "1" *-- "0..*" MediaFile : 展示照片
+    AdoptionApplication "0..*" --> "1" UserAccount : 申请人
+    AdoptionApplication "0..*" --> "0..1" UserAccount : 审核管理员
+    AdoptionApplication "1" *-- "0..1" AdoptionRecord : 完成交接
+    AdoptionRecord "0..*" --> "1" UserAccount : 登记管理员
+
+    UserAccount "1" *-- "0..*" Notification : 接收
+    UserAccount "1" -- "0..*" AuditLog : 执行操作
+

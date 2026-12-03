@@ -1,0 +1,36 @@
+sequenceDiagram
+    title UC-01 用户注册与登录
+    autonumber
+    actor U as 用户
+    participant UI as Web界面
+    participant API as 认证API
+    participant DB as 用户存储
+    participant S as 会话存储
+
+    U->>UI: 填写用户名、密码和基本资料
+    UI->>API: POST /auth/register
+    API->>DB: 查询用户名是否已存在
+    alt 用户名已存在
+        DB-->>API: 已存在账号
+        API-->>UI: 409 用户名已占用
+        UI-->>U: 提示更换用户名
+    else 用户名可用
+        API->>API: 校验密码强度并安全哈希
+        API->>DB: 保存普通用户账号和资料
+        DB-->>API: 用户ID
+        API-->>UI: 201 注册成功
+        UI-->>U: 显示登录入口
+    end
+    U->>UI: 提交用户名和密码
+    UI->>API: POST /auth/login
+    API->>DB: 读取账号并验证密码哈希
+    alt 凭据有效且账号正常
+        API->>S: 创建登录会话
+        S-->>API: sessionId 与过期时间
+        API-->>UI: 200 与 HttpOnly Cookie
+        UI-->>U: 进入个人中心
+    else 凭据错误或账号已禁用
+        API-->>UI: 401/403
+        UI-->>U: 显示登录失败原因
+    end
+

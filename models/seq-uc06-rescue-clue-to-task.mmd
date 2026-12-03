@@ -1,0 +1,31 @@
+sequenceDiagram
+    title UC-06 救助线索核实并转为正式任务
+    autonumber
+    actor U as 用户
+    actor V as 志愿者
+    participant UI as Web界面
+    participant API as 救助管理API
+    participant DB as 救助数据存储
+    participant N as 通知服务
+
+    U->>UI: 提交事件、区域、紧急程度和联系方式
+    UI->>API: POST /rescue-clues
+    API->>DB: 保存公开救助线索
+    DB-->>API: clueId
+    API-->>UI: 201 线索已发布
+    V->>UI: 查看并核实救助线索
+    UI->>API: GET /rescue-clues/{id}
+    API->>DB: 读取线索、关联动物及重复任务
+    DB-->>API: 线索核实信息
+    alt 已存在对应救助任务
+        API-->>UI: 409 与已有任务链接
+        UI-->>V: 引导加入已有任务
+    else 可以创建正式任务
+        V->>UI: 补充救助类型和任务详情
+        UI->>API: POST /rescue-clues/{id}/convert
+        API->>DB: 创建待认领任务并关联原线索
+        DB-->>API: taskId
+        API->>N: 通知附近或相关志愿者
+        API-->>UI: 201 正式任务
+    end
+

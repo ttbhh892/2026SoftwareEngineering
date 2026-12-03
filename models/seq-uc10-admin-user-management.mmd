@@ -1,0 +1,35 @@
+sequenceDiagram
+    title UC-10 管理员禁用或恢复用户账号
+    autonumber
+    actor A as 管理员
+    actor U as 被管理用户
+    participant UI as 管理后台
+    participant API as 用户管理API
+    participant DB as 用户存储
+    participant S as 会话存储
+    participant L as 审计日志
+
+    A->>UI: 查询并选择用户
+    UI->>API: GET /admin/users?keyword=...
+    API->>DB: 校验管理员权限并查询用户
+    DB-->>API: 脱敏用户列表
+    API-->>UI: 200 用户列表
+    A->>UI: 提交禁用账号及原因
+    UI->>API: POST /admin/users/{id}/disable
+    API->>DB: 检查目标用户和当前状态
+    alt 目标是当前管理员本人
+        API-->>UI: 409 不允许禁用自己
+    else 可以禁用
+        API->>DB: 更新账号为已禁用
+        API->>S: 撤销该用户的全部登录会话
+        API->>L: 记录禁用操作和原因
+        API-->>UI: 200 已禁用
+        U->>API: 使用旧会话访问
+        API-->>U: 401/403 要求重新登录
+    end
+    A->>UI: 恢复用户账号
+    UI->>API: POST /admin/users/{id}/restore
+    API->>DB: 更新账号为正常
+    API->>L: 记录恢复操作
+    API-->>UI: 200 已恢复
+

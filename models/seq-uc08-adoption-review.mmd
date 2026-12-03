@@ -1,0 +1,38 @@
+sequenceDiagram
+    title UC-08 提交并审核领养申请
+    autonumber
+    actor U as 普通用户
+    actor A as 管理员
+    participant UI as Web界面
+    participant API as 领养管理API
+    participant DB as 领养数据存储
+    participant N as 通知服务
+
+    U->>UI: 查看待领养动物并填写申请资料
+    UI->>API: POST /adoption-listings/{id}/applications
+    API->>DB: 检查领养信息状态和重复申请
+    alt 信息已关闭或用户重复申请
+        DB-->>API: 不可申请原因
+        API-->>UI: 409
+        UI-->>U: 显示申请失败原因
+    else 可以申请
+        API->>DB: 保存待审核申请
+        API-->>UI: 201 申请已提交
+    end
+    A->>UI: 查看申请及敏感资料
+    UI->>API: GET /admin/adoption-applications/{id}
+    API->>DB: 校验管理员权限并读取申请
+    DB-->>API: 完整申请资料
+    alt 审核通过
+        A->>UI: 填写审核意见并通过
+        UI->>API: POST /admin/adoption-applications/{id}/approve
+        API->>DB: 更新为审核通过
+        API->>N: 通知申请人安排交接
+    else 审核拒绝
+        A->>UI: 填写拒绝意见
+        UI->>API: POST /admin/adoption-applications/{id}/reject
+        API->>DB: 更新为审核拒绝
+        API->>N: 通知申请人审核结果
+    end
+    API-->>UI: 200 最新申请状态
+

@@ -1,0 +1,28 @@
+sequenceDiagram
+    title UC-09 确认领养交接并结束其他申请
+    autonumber
+    actor A as 管理员
+    participant UI as 管理后台
+    participant API as 领养管理API
+    participant DB as 领养数据存储
+    participant N as 通知服务
+    participant L as 审计日志
+
+    A->>UI: 确认实际交接已完成
+    UI->>API: POST /admin/adoption-applications/{id}/complete
+    API->>DB: 开启事务并锁定申请与动物
+    alt 申请不是审核通过状态
+        DB-->>API: 状态不允许完成
+        API-->>UI: 409
+    else 状态有效
+        API->>DB: 创建领养交接记录
+        API->>DB: 更新当前申请为已完成
+        API->>DB: 更新动物档案为已领养
+        API->>DB: 关闭同一动物的其他未完成申请
+        API->>DB: 结束对应领养信息
+        DB-->>API: 事务提交成功
+        API->>L: 记录管理员、动物和完成时间
+        API->>N: 通知成功申请人和其他申请人
+        API-->>UI: 200 领养已完成
+    end
+

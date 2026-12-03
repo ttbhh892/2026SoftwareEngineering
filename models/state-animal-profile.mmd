@@ -1,0 +1,34 @@
+stateDiagram-v2
+    state "正常关注" as normal
+    state "救助中" as rescuing
+    state "待领养" as adoptable
+    state "已领养" as adopted
+    state "已失联" as missing
+    state "已归档" as archived
+
+    [*] --> normal : 创建正式档案
+    normal --> rescuing : 创建并开始救助任务
+    rescuing --> normal : 救助完成，继续关注
+    rescuing --> adoptable : 救助完成且符合领养条件
+    normal --> adoptable : 发布领养信息
+    adoptable --> adopted : 管理员确认实际交接
+    normal --> missing : 长期未发现
+    rescuing --> missing : 救助过程中失联
+    adoptable --> missing : 待领养期间失联
+    missing --> normal : 再次发现且状态正常
+    missing --> rescuing : 再次发现且需要救助
+    normal --> archived : 管理员归档
+    adopted --> archived : 结束公开跟踪
+    missing --> archived : 确认无需继续展示
+    archived --> normal : 管理员恢复档案
+
+    note right of adopted
+        只有登记实际领养交接后
+        才能进入“已领养”状态
+    end note
+
+    note right of archived
+        已归档档案不出现在
+        普通用户的公开列表
+    end note
+

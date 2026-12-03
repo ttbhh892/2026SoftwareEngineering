@@ -1,0 +1,16 @@
+stateDiagram-v2
+    state "待审核" as pending
+    state "审核通过" as approved
+    state "审核拒绝" as rejected
+
+    [*] --> pending : 普通用户提交申请
+    pending --> approved : 管理员审核通过
+    pending --> rejected : 管理员审核拒绝并填写意见
+    rejected --> pending : 用户补充材料后重新提交
+    approved --> [*] : 授予志愿者角色
+
+    note right of approved
+        通过后用户获得志愿者权限，
+        同时保留普通用户能力
+    end note
+

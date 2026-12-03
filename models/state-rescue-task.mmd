@@ -1,0 +1,25 @@
+stateDiagram-v2
+    state "待认领" as waiting
+    state "已认领" as claimed
+    state "进行中" as inProgress
+    state "已完成" as completed
+    state "已取消" as cancelled
+
+    [*] --> waiting : 志愿者或管理员创建任务
+    waiting --> claimed : 首名志愿者加入
+    claimed --> claimed : 其他志愿者加入或退出
+    claimed --> waiting : 最后一名志愿者退出
+    claimed --> inProgress : 参与者开始执行
+    inProgress --> inProgress : 更新处理措施和进度
+    inProgress --> completed : 提交结果并确认完成
+    waiting --> cancelled : 管理员取消
+    claimed --> cancelled : 创建人或管理员取消
+    inProgress --> cancelled : 无法继续并记录原因
+    completed --> [*]
+    cancelled --> [*]
+
+    note right of completed
+        完成或取消后禁止新成员加入，
+        已有进度记录继续保留
+    end note
+

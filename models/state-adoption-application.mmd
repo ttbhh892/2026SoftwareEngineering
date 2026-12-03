@@ -1,0 +1,26 @@
+stateDiagram-v2
+    state "待审核" as pending
+    state "审核通过" as approved
+    state "审核拒绝" as rejected
+    state "已撤回" as withdrawn
+    state "已完成" as completed
+    state "因其他申请完成而关闭" as closed
+
+    [*] --> pending : 普通用户提交申请
+    pending --> approved : 管理员审核通过
+    pending --> rejected : 管理员审核拒绝
+    pending --> withdrawn : 申请人撤回
+    approved --> withdrawn : 实际交接前撤回
+    approved --> completed : 管理员确认实际交接
+    pending --> closed : 同一动物的其他申请完成
+    approved --> closed : 同一动物的其他申请完成
+    rejected --> [*]
+    withdrawn --> [*]
+    completed --> [*]
+    closed --> [*]
+
+    note right of completed
+        完成时同步更新动物为“已领养”，
+        并关闭其他未完成申请
+    end note
+
