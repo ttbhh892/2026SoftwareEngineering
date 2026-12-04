@@ -1,38 +1,43 @@
 sequenceDiagram
-    title UC-08 提交并审核领养申请
+    title UC-08 提交并完成领养评估
     autonumber
-    actor U as 普通用户
+    actor U as 申请人
     actor A as 管理员
     participant UI as Web界面
     participant API as 领养管理API
     participant DB as 领养数据存储
     participant N as 通知服务
 
-    U->>UI: 查看待领养动物并填写申请资料
+    U->>UI: 填写联系方式、原因、环境和养宠经验
     UI->>API: POST /adoption-listings/{id}/applications
     API->>DB: 检查领养信息状态和重复申请
-    alt 信息已关闭或用户重复申请
-        DB-->>API: 不可申请原因
-        API-->>UI: 409
-        UI-->>U: 显示申请失败原因
+    alt 不允许申请
+        API-->>UI: 409 与原因
     else 可以申请
-        API->>DB: 保存待审核申请
+        API->>DB: 保存已提交申请
         API-->>UI: 201 申请已提交
     end
-    A->>UI: 查看申请及敏感资料
-    UI->>API: GET /admin/adoption-applications/{id}
-    API->>DB: 校验管理员权限并读取申请
-    DB-->>API: 完整申请资料
-    alt 审核通过
-        A->>UI: 填写审核意见并通过
-        UI->>API: POST /admin/adoption-applications/{id}/approve
-        API->>DB: 更新为审核通过
-        API->>N: 通知申请人安排交接
-    else 审核拒绝
-        A->>UI: 填写拒绝意见
-        UI->>API: POST /admin/adoption-applications/{id}/reject
-        API->>DB: 更新为审核拒绝
-        API->>N: 通知申请人审核结果
+    A->>UI: 进行资料初审
+    UI->>API: POST /admin/adoption-applications/{id}/precheck
+    alt 资料不完整
+        API->>DB: 更新为待补充
+        API->>N: 通知申请人补充材料
+    else 资料有效
+        API->>DB: 更新为沟通中
+        A->>UI: 保存沟通记录
+        UI->>API: POST /admin/adoption-applications/{id}/interviews
+        API->>DB: 保存沟通结果
+        alt 需要环境核验
+            A->>UI: 提交居住环境核验结果
+            UI->>API: POST /admin/adoption-applications/{id}/home-assessment
+            API->>DB: 保存核验结果
+        end
+        alt 综合评估通过
+            API->>DB: 更新为审核通过
+            API->>N: 通知申请人安排交接
+        else 综合评估不通过
+            API->>DB: 更新为审核拒绝并保存意见
+            API->>N: 通知申请人结果
+        end
     end
-    API-->>UI: 200 最新申请状态
 

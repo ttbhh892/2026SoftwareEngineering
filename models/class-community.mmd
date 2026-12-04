@@ -1,0 +1,87 @@
+classDiagram
+    direction TB
+    class UserAccount["用户账号"] {
+        +string userId 用户ID
+        +UserRole role 用户角色
+        +AccountStatus status 账号状态
+    }
+    class CommunityPost["社区动态"] {
+        +string postId 动态ID
+        +string content 正文
+        +PostVisibility visibility 可见范围
+        +PostStatus status 发布状态
+        +datetime publishedAt 发布时间
+    }
+    class PostMedia["动态图片"] {
+        +string mediaId 图片ID
+        +string storageUrl 存储地址
+        +bool exifRemoved 定位信息已删除
+    }
+    class Comment["评论"] {
+        +string commentId 评论ID
+        +string content 评论内容
+        +CommentStatus status 评论状态
+    }
+    class PostReaction["点赞记录"] {
+        +string reactionId 点赞ID
+        +datetime createdAt 点赞时间
+    }
+    class Favorite["收藏记录"] {
+        +string favoriteId 收藏ID
+        +datetime createdAt 收藏时间
+    }
+    class Topic["社区话题"] {
+        +string topicId 话题ID
+        +string name 话题名称
+    }
+    class AnimalFollow["动物关注"] {
+        +string followId 关注ID
+        +datetime createdAt 关注时间
+    }
+    class AdoptionDiary["领养日记"] {
+        +string diaryId 日记ID
+        +string animalCondition 动物近况
+        +PostVisibility visibility 可见范围
+    }
+    class Animal["动物档案"] {
+        +string animalId 动物ID
+        +string name 动物昵称
+    }
+    class TrialAdoption["领养关系"] {
+        +string trialId 试养或领养ID
+        +TrialStatus status 当前状态
+    }
+    class ContentReport["内容举报"] {
+        +string reportId 举报ID
+        +ReportReason reason 举报原因
+        +ReportStatus status 处理状态
+    }
+    class ModerationRecord["内容审核记录"] {
+        +string moderationId 审核记录ID
+        +ModerationAction action 处理动作
+        +string reason 处理原因
+    }
+    class UserRestriction["用户限制"] {
+        +string restrictionId 限制ID
+        +RestrictionType type 限制类型
+        +datetime expiresAt 到期时间
+    }
+    UserAccount "1" -- "0..*" CommunityPost : 发布
+    CommunityPost "1" *-- "0..*" PostMedia : 包含图片
+    CommunityPost "1" *-- "0..*" Comment : 包含评论
+    Comment "0..*" --> "1" UserAccount : 评论者
+    CommunityPost "1" *-- "0..*" PostReaction : 点赞
+    PostReaction "0..*" --> "1" UserAccount : 点赞用户
+    CommunityPost "1" *-- "0..*" Favorite : 收藏
+    Favorite "0..*" --> "1" UserAccount : 收藏用户
+    CommunityPost "0..*" -- "0..*" Topic : 话题分类
+    CommunityPost "0..*" --> "0..1" Animal : 关联动物
+    UserAccount "1" *-- "0..*" AnimalFollow : 关注动物
+    AnimalFollow "0..*" --> "1" Animal : 被关注对象
+    CommunityPost "1" *-- "0..1" AdoptionDiary : 可作为领养日记
+    AdoptionDiary "0..*" --> "1" TrialAdoption : 校验领养关系
+    CommunityPost "1" *-- "0..*" ContentReport : 收到举报
+    Comment "1" *-- "0..*" ContentReport : 收到举报
+    ContentReport "1" *-- "0..1" ModerationRecord : 审核结果
+    ModerationRecord "0..*" --> "1" UserAccount : 审核员
+    UserAccount "1" *-- "0..*" UserRestriction : 受到限制

@@ -1,0 +1,28 @@
+stateDiagram-v2
+    state "待核实" as pending
+    state "待评估" as assessing
+    state "待分派" as dispatching
+    state "执行中" as executing
+    state "等待外部支援" as external
+    state "医疗处理中" as medical
+    state "康复观察" as recovering
+    state "已解决" as resolved
+    state "已取消" as cancelled
+
+    [*] --> pending : 救助线索提交
+    pending --> assessing : 志愿者完成现场核实
+    pending --> cancelled : 重复、虚假或失效线索
+    assessing --> dispatching : 完成紧急度和措施评估
+    dispatching --> executing : 建立任务并分配成员
+    executing --> external : 需要医院、车辆或其他支援
+    external --> executing : 外部支援到位
+    executing --> medical : 送医处理
+    medical --> recovering : 医疗处置完成
+    executing --> recovering : 无需医疗但需观察
+    recovering --> resolved : 康复或形成后续安置方案
+    executing --> resolved : 现场问题直接解决
+    dispatching --> cancelled : 情况消失或不再需要救助
+    executing --> cancelled : 无法继续且记录原因
+    resolved --> assessing : 情况复发后重新打开
+    resolved --> [*] : 结案
+    cancelled --> [*]

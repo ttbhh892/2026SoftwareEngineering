@@ -1,22 +1,33 @@
 stateDiagram-v2
+    state "草稿" as draft
     state "冲突检查" as checking
-    state "待执行" as pending
+    state "待确认" as confirming
+    state "已排期" as scheduled
+    state "待代班" as substitute
+    state "执行中" as executing
     state "已完成" as completed
+    state "已错过" as missed
     state "已取消" as cancelled
-    state "创建失败" as rejected
 
-    [*] --> checking : 志愿者提交喂养计划
-    checking --> pending : 无时间冲突
-    checking --> rejected : 存在重叠计划且用户放弃
-    checking --> checking : 调整日期、时间或负责人
-    pending --> completed : 登记实际喂养记录
-    pending --> cancelled : 志愿者或管理员取消
-    rejected --> [*]
+    [*] --> draft
+    draft --> checking : 提交计划
+    checking --> draft : 存在时间、人员或食物冲突
+    checking --> confirming : 无冲突
+    confirming --> scheduled : 负责人确认
+    confirming --> cancelled : 负责人拒绝
+    scheduled --> substitute : 负责人请假
+    substitute --> scheduled : 合格志愿者确认代班
+    substitute --> cancelled : 无人代班且管理员取消
+    scheduled --> executing : 签到并开始喂养
+    executing --> completed : 登记实际喂养结果
+    scheduled --> missed : 超过执行窗口仍未完成
+    scheduled --> cancelled : 志愿者或管理员取消
+    missed --> scheduled : 管理员批准重新排期
     completed --> [*]
     cancelled --> [*]
 
-    note right of checking
-        冲突范围：同一动物的
-        日期与时间段发生重叠
+    note right of completed
+        若发现健康异常，可从喂养记录
+        自动创建救助线索
     end note
 

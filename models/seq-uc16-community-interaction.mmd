@@ -1,0 +1,29 @@
+sequenceDiagram
+    title UC-16 评论、点赞、收藏和关注动物
+    autonumber
+    actor U as 注册用户
+    participant UI as Web界面
+    participant API as 社区API
+    participant R as 频率限制服务
+    participant DB as 社区数据存储
+    participant N as 通知服务
+
+    U->>UI: 评论某条社区动态
+    UI->>API: POST /community/posts/{id}/comments
+    API->>R: 检查评论频率和账号限制
+    alt 频率过高或账号受限
+        R-->>API: 拒绝原因
+        API-->>UI: 429/403
+    else 允许评论
+        API->>DB: 保存评论
+        API->>N: 通知动态作者
+        API-->>UI: 201 评论
+    end
+    U->>UI: 点赞或取消点赞
+    UI->>API: PUT /community/posts/{id}/reaction
+    API->>DB: 幂等更新点赞关系
+    API-->>UI: 200 当前点赞状态
+    U->>UI: 收藏动态并关注关联动物
+    UI->>API: PUT /community/posts/{id}/favorite
+    API->>DB: 幂等更新收藏与动物关注关系
+    API-->>UI: 200 当前互动状态

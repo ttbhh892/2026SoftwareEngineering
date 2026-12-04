@@ -1,0 +1,24 @@
+stateDiagram-v2
+    state "待开始" as pending
+    state "试养进行中" as active
+    state "等待回访" as followup
+    state "延长试养" as extended
+    state "正式领养" as adopted
+    state "试养终止" as terminated
+    state "退养处理中" as returning
+    state "已退养" as returned
+
+    [*] --> pending : 创建交接记录
+    pending --> active : 动物实际交付
+    active --> followup : 到达阶段回访时间
+    followup --> active : 回访正常且继续试养
+    followup --> extended : 需要延长观察
+    extended --> followup : 再次回访
+    followup --> adopted : 双方确认正式领养
+    active --> terminated : 试养者申请终止
+    followup --> terminated : 回访发现不适合继续
+    adopted --> returning : 正式领养后提出退养
+    terminated --> returning : 安排动物交接
+    returning --> returned : 完成交接和后续安置
+    adopted --> [*]
+    returned --> [*]

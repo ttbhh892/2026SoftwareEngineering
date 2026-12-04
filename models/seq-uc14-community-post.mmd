@@ -1,0 +1,31 @@
+sequenceDiagram
+    title UC-14 发布社区动态
+    autonumber
+    actor U as 注册用户
+    participant UI as Web界面
+    participant API as 社区API
+    participant FS as 文件服务
+    participant DB as 社区数据存储
+    participant S as 内容安全检查
+
+    U->>UI: 填写正文、话题、可见范围并选择图片
+    UI->>API: POST /community/posts
+    API->>DB: 校验账号状态和发布限制
+    alt 用户被禁言或限制发帖
+        API-->>UI: 403 与限制到期时间
+    else 允许发布
+        opt 上传图片
+            API->>FS: 校验格式、大小并删除EXIF位置
+            FS-->>API: 安全文件标识
+        end
+        API->>S: 检查隐私泄露和明显违规内容
+        alt 检查不通过
+            S-->>API: 风险原因
+            API->>DB: 保存为要求修改
+            API-->>UI: 422 与修改提示
+        else 检查通过
+            API->>DB: 保存正常展示动态及关联对象
+            DB-->>API: postId
+            API-->>UI: 201 已发布动态
+        end
+    end

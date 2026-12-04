@@ -1,38 +1,41 @@
 sequenceDiagram
     title UC-07 多名志愿者协同完成救助任务
     autonumber
-    actor V1 as 志愿者甲
-    actor V2 as 志愿者乙
+    actor L as 任务负责人
+    actor V as 参与志愿者
     actor A as 管理员
     participant UI as Web界面
     participant API as 救助管理API
     participant DB as 救助数据存储
     participant N as 通知服务
 
-    V1->>UI: 加入待认领任务
+    A->>UI: 将救助事件拆分为运输、就医和安置任务
+    UI->>API: POST /rescue-cases/{id}/tasks
+    API->>DB: 保存任务类型和能力要求
+    L->>UI: 认领负责人任务
     UI->>API: POST /rescue-tasks/{id}/participants
-    API->>DB: 锁定任务并检查状态
-    alt 任务已完成或已取消
-        DB-->>API: 不可加入状态
-        API-->>UI: 409
-    else 允许加入
-        API->>DB: 新增参与记录并更新为已认领
-        API-->>UI: 201 加入成功
+    API->>DB: 校验志愿者能力和任务状态
+    alt 能力不符合或任务已结束
+        API-->>UI: 403/409
+    else 可以加入
+        API->>DB: 新增负责人参与记录
+        API-->>UI: 201 已认领
     end
-    V2->>UI: 加入同一任务
+    V->>UI: 加入同一任务
     UI->>API: POST /rescue-tasks/{id}/participants
-    API->>DB: 新增第二条参与记录
-    API-->>UI: 201 当前参与人员
-    V1->>UI: 开始执行并提交处理措施
+    API->>DB: 新增协作者参与记录
+    L->>UI: 开始任务并更新处理进度
     UI->>API: POST /rescue-tasks/{id}/progress
-    API->>DB: 更新任务为进行中并保存进度
-    API->>N: 通知其他参与者
-    V2->>UI: 补充现场处理结果
-    UI->>API: POST /rescue-tasks/{id}/progress
-    API->>DB: 保存进度记录
-    A->>UI: 确认任务完成
-    UI->>API: POST /rescue-tasks/{id}/complete
-    API->>DB: 更新为已完成并禁止继续加入
+    API->>DB: 更新为进行中并保存进度
     API->>N: 通知全部参与者
+    opt 等待外部资源
+        L->>UI: 暂停任务并说明原因
+        UI->>API: POST /rescue-tasks/{id}/pause
+        API->>DB: 更新为已暂停
+    end
+    A->>UI: 验收任务结果
+    UI->>API: POST /rescue-tasks/{id}/complete
+    API->>DB: 更新任务和救助事件状态
+    API->>N: 通知参与者
     API-->>UI: 200 完整任务时间线
 

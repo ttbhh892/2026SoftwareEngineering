@@ -1,0 +1,67 @@
+classDiagram
+    direction TB
+    class Animal["动物档案"] {
+        +string animalId 动物ID
+        +AnimalStatus status 档案状态
+        +HealthStatus healthStatus 健康状况
+    }
+    class AdoptionListing["领养信息"] {
+        +string listingId 信息ID
+        +string requirement 领养要求
+        +PublishStatus status 发布状态
+    }
+    class AdoptionApplication["领养申请"] {
+        +string applicationId 申请ID
+        +AdoptionStatus status 申请状态
+        +string livingEnvironment 居住环境
+        +string petExperience 养宠经验
+    }
+    class AdoptionInterview["领养沟通记录"] {
+        +string interviewId 沟通记录ID
+        +datetime interviewedAt 沟通时间
+        +string summary 沟通摘要
+        +AssessmentResult result 评估结果
+    }
+    class HomeAssessment["居住环境核验"] {
+        +string assessmentId 核验ID
+        +string environment 环境说明
+        +AssessmentResult result 核验结果
+    }
+    class AdoptionHandover["领养交接"] {
+        +string handoverId 交接ID
+        +datetime handedOverAt 交接时间
+        +string handoverNote 交接说明
+    }
+    class TrialAdoption["试养记录"] {
+        +string trialId 试养ID
+        +date startedAt 开始日期
+        +date expectedEndAt 预计结束日期
+        +TrialStatus status 试养状态
+    }
+    class AdoptionFollowUp["领养回访"] {
+        +string followUpId 回访ID
+        +date scheduledAt 计划日期
+        +string animalCondition 动物近况
+        +FollowUpStatus status 回访状态
+    }
+    class ReturnRecord["退养记录"] {
+        +string returnId 退养ID
+        +string reason 退养原因
+        +datetime returnedAt 退养时间
+        +string placementResult 后续安置
+    }
+    class UserAccount["用户账号"] {
+        +string userId 用户ID
+        +UserRole role 用户角色
+    }
+    Animal "1" -- "0..*" AdoptionListing : 发布领养
+    AdoptionListing "1" *-- "0..*" AdoptionApplication : 收到申请
+    AdoptionApplication "0..*" --> "1" UserAccount : 申请人
+    AdoptionApplication "1" *-- "0..*" AdoptionInterview : 沟通记录
+    AdoptionApplication "1" *-- "0..1" HomeAssessment : 环境核验
+    AdoptionApplication "1" *-- "0..1" AdoptionHandover : 实际交接
+    AdoptionHandover "1" *-- "1" TrialAdoption : 开始试养
+    TrialAdoption "1" *-- "0..*" AdoptionFollowUp : 定期回访
+    TrialAdoption "1" *-- "0..1" ReturnRecord : 试养终止
+    AdoptionFollowUp "0..1" --> "0..1" ReturnRecord : 发现退养问题
+    AdoptionHandover "0..*" --> "1" UserAccount : 确认管理员

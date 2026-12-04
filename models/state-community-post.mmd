@@ -1,0 +1,25 @@
+stateDiagram-v2
+    state "草稿" as draft
+    state "正常展示" as published
+    state "被举报" as reported
+    state "暂时隐藏" as hidden
+    state "审核中" as reviewing
+    state "要求修改" as revision
+    state "已下架" as removed
+    state "作者删除" as deleted
+
+    [*] --> draft
+    draft --> published : 作者发布且安全检查通过
+    draft --> revision : 图片或内容检查不通过
+    published --> reported : 用户举报
+    reported --> hidden : 达到高风险规则
+    reported --> reviewing : 未达到自动隐藏阈值
+    hidden --> reviewing : 审核员接单
+    reviewing --> published : 确认无违规
+    reviewing --> revision : 可以修改后恢复
+    revision --> reviewing : 作者重新提交
+    reviewing --> removed : 确认违规
+    published --> removed : 管理员直接下架
+    published --> deleted : 作者删除
+    removed --> [*]
+    deleted --> [*]

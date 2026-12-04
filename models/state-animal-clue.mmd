@@ -1,0 +1,30 @@
+stateDiagram-v2
+    state "待核实" as pending
+    state "核实中" as verifying
+    state "待补充" as supplement
+    state "疑似重复" as duplicate
+    state "确认新动物" as newAnimal
+    state "关联已有档案" as linked
+    state "审核拒绝" as rejected
+    state "线索失效" as expired
+
+    [*] --> pending : 用户提交动物线索
+    pending --> verifying : 志愿者领取核实任务
+    verifying --> supplement : 信息不足
+    supplement --> verifying : 用户补充信息
+    supplement --> expired : 超期未补充
+    verifying --> duplicate : 匹配到疑似档案
+    duplicate --> linked : 人工确认属于已有动物
+    duplicate --> newAnimal : 人工确认不是同一动物
+    verifying --> newAnimal : 未发现重复且线索有效
+    verifying --> rejected : 内容虚假或不符合范围
+    verifying --> expired : 无法找到动物或信息失效
+    newAnimal --> [*] : 创建正式档案
+    linked --> [*] : 关联已有档案
+    rejected --> [*]
+    expired --> [*]
+
+    note right of duplicate
+        系统只能给出疑似候选，
+        最终归并决定必须由人完成
+    end note

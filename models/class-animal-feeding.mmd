@@ -1,0 +1,77 @@
+classDiagram
+    direction TB
+    class UserAccount["用户账号"] {
+        +string userId 用户ID
+        +UserRole role 用户角色
+        +string capabilities 志愿者能力
+    }
+    class AnimalClue["动物线索"] {
+        +string clueId 线索ID
+        +ClueStatus status 线索状态
+        +string description 线索描述
+    }
+    class VerificationTask["线索核实任务"] {
+        +string taskId 核实任务ID
+        +VerificationStatus status 核实状态
+        +string result 核实结果
+    }
+    class DuplicateCandidate["疑似重复候选"] {
+        +string candidateId 候选ID
+        +decimal similarity 相似度
+        +CandidateDecision decision 人工结论
+    }
+    class Animal["动物档案"] {
+        +string animalId 动物ID
+        +string name 动物昵称
+        +AnimalStatus status 档案状态
+        +HealthStatus healthStatus 健康状况
+    }
+    class AnimalMergeRecord["档案合并记录"] {
+        +string mergeId 合并记录ID
+        +string sourceAnimalId 原档案ID
+        +string targetAnimalId 目标档案ID
+        +string reason 合并原因
+        +bool reversed 是否已恢复
+    }
+    class AnimalObservation["动物观察记录"] {
+        +string observationId 观察记录ID
+        +datetime observedAt 观察时间
+        +string appearance 外观变化
+        +string healthNote 健康观察
+    }
+    class ActivityArea["活动区域"] {
+        +string areaId 区域ID
+        +string publicDescription 公开区域
+        +string privateDetail 内部位置
+    }
+    class FeedingPlan["喂养计划"] {
+        +string planId 计划ID
+        +datetime scheduledAt 计划时间
+        +RecurrenceRule recurrence 周期规则
+        +FeedingPlanStatus status 计划状态
+    }
+    class FeedingAssignment["喂养分工"] {
+        +string assignmentId 分工ID
+        +AssignmentRole role 负责人或代班
+        +AssignmentStatus status 分工状态
+    }
+    class FeedingRecord["喂养记录"] {
+        +string recordId 记录ID
+        +datetime actualTime 实际时间
+        +string food 实际食物
+        +string observedStatus 现场状态
+    }
+    UserAccount "1" -- "0..*" AnimalClue : 提交
+    AnimalClue "1" *-- "0..1" VerificationTask : 进入核实
+    VerificationTask "0..*" --> "1" UserAccount : 核实人
+    AnimalClue "1" *-- "0..*" DuplicateCandidate : 匹配候选
+    DuplicateCandidate "0..*" --> "1" Animal : 候选档案
+    AnimalClue "0..*" --> "0..1" Animal : 创建或关联
+    Animal "1" *-- "0..*" AnimalObservation : 观察历史
+    Animal "1" *-- "0..*" AnimalMergeRecord : 合并历史
+    Animal "0..*" --> "1" ActivityArea : 活动于
+    Animal "1" -- "0..*" FeedingPlan : 喂养安排
+    FeedingPlan "1" *-- "1..*" FeedingAssignment : 负责人及代班
+    FeedingAssignment "0..*" --> "1" UserAccount : 志愿者
+    FeedingPlan "1" *-- "0..1" FeedingRecord : 实际结果
+    FeedingRecord "0..*" --> "1" UserAccount : 登记者
