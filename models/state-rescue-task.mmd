@@ -11,11 +11,13 @@ stateDiagram-v2
     claimed --> waiting : 最后一名参与者退出
     claimed --> inProgress : 负责人开始执行
     inProgress --> paused : 等待资源、医疗或条件变化
-    paused --> inProgress : 阻塞条件解除
+    inProgress --> paused : 最后一名参与者退出，等待管理员协调
+    paused --> inProgress : 阻塞条件解除且有参与者接手
     inProgress --> completed : 结果验收通过
-    waiting --> cancelled : 事件取消或任务不再需要
-    claimed --> cancelled : 创建人或管理员取消
-    inProgress --> cancelled : 无法继续并记录原因
+    waiting --> cancelled : 管理员取消并记录原因
+    claimed --> cancelled : 管理员取消并记录原因
+    inProgress --> cancelled : 管理员取消并记录原因
+    paused --> cancelled : 管理员确认无法继续并记录取消原因
     completed --> [*]
     cancelled --> [*]
 
