@@ -1,0 +1,14 @@
+flowchart TD
+    %% UC-04 | V2 活动图草稿，保存后的确认环节沿用现有状态图
+    Start([开始]) --> Allowed{"系统：志愿者具备喂养资格？"}
+    Allowed -->|否| Denied["系统：提示无权创建计划"]
+    Denied --> End([结束])
+    Allowed -->|是| Fill["志愿者：选择单次或周期计划，填写动物、时间、区域、食物和负责人"]
+    Fill --> Check["系统：检查动物时间重叠、负责人时间冲突和食物禁忌"]
+    Check --> Conflict{"发现冲突？"}
+    Conflict -->|是| Detail["系统：显示冲突原因"]
+    Detail --> Edit{"志愿者修改计划？"}
+    Edit -->|修改并重提| Fill
+    Edit -->|放弃本次提交| End
+    Conflict -->|否| Save["系统：保存计划并通知负责人"]
+    Save --> Pending([创建流程结束，进入待确认])

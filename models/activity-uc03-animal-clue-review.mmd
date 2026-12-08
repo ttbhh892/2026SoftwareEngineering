@@ -1,0 +1,25 @@
+flowchart TD
+    %% UC-03 | V2 活动图草稿，供小组核对并绘制正式 UML 图
+    Start([开始]) --> Submit["注册用户：填写线索并上传照片"]
+    Submit --> Valid{"系统：表单与照片校验通过？"}
+    Valid -->|否| Fix["系统：提示修改表单或照片"]
+    Fix --> Submit
+    Valid -->|是| Save["系统：保存线索，进入待核实"]
+    Save --> Claim["志愿者或管理员：领取核实任务"]
+    Claim --> Review["核实人：检查线索并查看疑似重复候选"]
+    Review --> Result{"核实结果？"}
+    Result -->|需要补充| Request["核实人：提出补充要求"]
+    Request --> Supplement{"注册用户补交材料？"}
+    Supplement -->|已补交| Review
+    Supplement -->|超期未补交| Expire["系统：记录线索失效"]
+    Result -->|线索已失效| Expire
+    Result -->|拒绝| Reject["核实人：记录拒绝原因"]
+    Result -->|建议确认有效| Approve{"管理员：最终批准？"}
+    Approve -->|退回核实| Review
+    Approve -->|批准| Same{"管理员：已有相同动物档案？"}
+    Same -->|是| Link["系统：关联已有档案"]
+    Same -->|否| Create["系统：创建正式档案并关联线索"]
+    Link --> End([结束])
+    Create --> End
+    Reject --> End
+    Expire --> End
