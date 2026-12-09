@@ -1,0 +1,34 @@
+stateDiagram-v2
+    state "正常关注" as normal
+    state "救助中" as rescuing
+    state "康复观察" as recovering
+    state "待领养" as adoptable
+    state "试养中" as trial
+    state "已领养" as adopted
+    state "已失联" as missing
+    state "已死亡" as deceased
+    state "已归档" as archived
+
+    [*] --> normal : 创建正式档案
+    normal --> rescuing : 建立救助事件
+    rescuing --> recovering : 医疗或救助完成
+    recovering --> normal : 恢复后继续观察
+    recovering --> adoptable : 符合领养条件
+    normal --> adoptable : 审核后发布领养
+    adoptable --> trial : 完成交接并开始试养
+    trial --> adopted : 试养通过
+    trial --> adoptable : 试养终止并重新开放领养
+    adopted --> adoptable : 正式退养并重新安置
+    normal --> missing : 长期未发现
+    rescuing --> missing : 救助过程中失联
+    adoptable --> missing : 待领养期间失联
+    missing --> normal : 再次发现且状态正常
+    missing --> rescuing : 再次发现且需要救助
+    normal --> deceased : 确认死亡
+    rescuing --> deceased : 救助失败并确认死亡
+    adopted --> archived : 结束公开跟踪
+    deceased --> archived : 保存历史后归档
+    missing --> archived : 长期失联后归档
+    archived --> normal : 管理员恢复档案
+    archived --> adopted : 恢复已领养档案
+

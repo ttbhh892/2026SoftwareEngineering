@@ -1,0 +1,76 @@
+classDiagram
+    direction TB
+    class RescueClue["救助线索"] {
+        +string clueId 线索ID
+        +UrgencyLevel reportedUrgency 上报紧急度
+        +string description 事件描述
+    }
+    class RescueCase["救助事件"] {
+        +string caseId 事件ID
+        +RescueCaseStatus status 事件状态
+        +UrgencyLevel urgency 评估紧急度
+        +reopen(reason) void 重新打开
+    }
+    class RescueAssessment["救助评估"] {
+        +string assessmentId 评估ID
+        +string condition 现场情况
+        +string recommendedAction 建议措施
+        +datetime assessedAt 评估时间
+    }
+    class RescueTask["救助任务"] {
+        +string taskId 任务ID
+        +TaskType taskType 任务类型
+        +string requiredCapability 所需能力
+        +RescueTaskStatus status 任务状态
+    }
+    class TaskParticipant["任务参与"] {
+        +string participantId 参与记录ID
+        +ParticipantRole role 参与角色
+        +datetime joinedAt 加入时间
+        +datetime exitedAt 退出时间
+    }
+    class RescueProgress["救助进度"] {
+        +string progressId 进度ID
+        +string actionTaken 处理措施
+        +string result 阶段结果
+        +datetime recordedAt 记录时间
+    }
+    class ResourceRequest["救助资源申请"] {
+        +string requestId 申请ID
+        +ResourceType resourceType 资源类型
+        +decimal requestedAmount 申请数量
+        +RequestStatus status 处理状态
+    }
+    class MedicalRecord["医疗记录"] {
+        +string medicalRecordId 医疗记录ID
+        +string provider 医疗机构
+        +string finding 检查结果
+        +string advice 专业建议
+    }
+    class FosterPlacement["临时安置"] {
+        +string placementId 安置ID
+        +datetime startedAt 开始时间
+        +datetime endedAt 结束时间
+        +PlacementStatus status 安置状态
+    }
+    class UserAccount["用户账号"] {
+        +string userId 用户ID
+        +string capabilities 志愿者能力
+    }
+    class Animal["动物档案"] {
+        +string animalId 动物ID
+        +AnimalStatus status 档案状态
+    }
+    RescueClue "0..1" --> "0..1" RescueCase : 核实后建立
+    RescueCase "0..*" --> "0..1" Animal : 救助对象
+    RescueCase "1" *-- "1..*" RescueAssessment : 评估记录
+    RescueCase "1" *-- "1..*" RescueTask : 拆分任务
+    RescueTask "1" *-- "0..*" TaskParticipant : 参与成员
+    TaskParticipant "0..*" --> "1" UserAccount : 志愿者
+    RescueTask "1" *-- "0..*" RescueProgress : 进度记录
+    RescueProgress "0..*" --> "1" UserAccount : 记录人
+    RescueCase "1" *-- "0..*" ResourceRequest : 资源需求
+    ResourceRequest "0..*" --> "1" UserAccount : 申请人
+    RescueCase "1" *-- "0..*" MedicalRecord : 医疗过程
+    RescueCase "1" *-- "0..*" FosterPlacement : 临时安置
+    FosterPlacement "0..*" --> "1" UserAccount : 照料人

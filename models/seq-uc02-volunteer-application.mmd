@@ -1,0 +1,38 @@
+sequenceDiagram
+    title UC-02 申请并审核志愿者身份
+    autonumber
+    actor U as 普通用户
+    actor A as 管理员
+    participant UI as Web界面
+    participant API as 用户与权限API
+    participant DB as 用户存储
+    participant N as 通知服务
+
+    U->>UI: 填写申请原因、联系方式和经历
+    UI->>API: POST /volunteer-applications
+    API->>DB: 校验登录身份和重复申请
+    alt 已有待审核申请
+        DB-->>API: 待审核申请
+        API-->>UI: 409 不允许重复提交
+    else 可以提交
+        API->>DB: 保存待审核申请
+        API-->>UI: 201 申请已提交
+    end
+    A->>UI: 查看待审核申请
+    UI->>API: GET /admin/volunteer-applications
+    API->>DB: 校验管理员权限并读取申请
+    DB-->>API: 申请详情
+    API-->>UI: 200 申请详情
+    A->>UI: 提交审核决定和意见
+    UI->>API: POST /admin/volunteer-applications/{id}/review
+    API->>DB: 锁定并读取待审核申请
+    alt 审核通过
+        API->>DB: 更新申请为通过并授予志愿者角色
+        API->>N: 创建审核通过通知
+        API-->>UI: 200 志愿者权限已生效
+    else 审核拒绝
+        API->>DB: 更新申请为拒绝并保存意见
+        API->>N: 创建审核拒绝通知
+        API-->>UI: 200 审核已完成
+    end
+

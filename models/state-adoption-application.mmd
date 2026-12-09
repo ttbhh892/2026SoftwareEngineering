@@ -1,0 +1,40 @@
+stateDiagram-v2
+    state "草稿" as draft
+    state "已提交" as submitted
+    state "待补充" as supplement
+    state "沟通中" as interviewing
+    state "环境核验中" as assessing
+    state "审核通过" as approved
+    state "待交接" as handover
+    state "试养中" as trial
+    state "正式领养" as adopted
+    state "审核拒绝" as rejected
+    state "已撤回" as withdrawn
+    state "已过期" as expired
+    state "因其他申请完成而关闭" as closed
+
+    [*] --> draft
+    draft --> submitted : 用户提交申请
+    submitted --> supplement : 资料不完整
+    supplement --> submitted : 用户补充材料
+    supplement --> expired : 超期未补充
+    submitted --> interviewing : 初审通过
+    interviewing --> assessing : 沟通结果合格
+    interviewing --> rejected : 沟通结果不合格
+    assessing --> approved : 环境核验通过
+    assessing --> rejected : 环境核验不通过
+    approved --> handover : 确认交接时间
+    handover --> trial : 完成实际交接
+    trial --> adopted : 试养通过
+    submitted --> withdrawn : 用户撤回
+    interviewing --> withdrawn : 用户撤回
+    approved --> withdrawn : 交接前撤回
+    submitted --> closed : 其他申请已完成交接
+    interviewing --> closed : 其他申请已完成交接
+    approved --> closed : 其他申请已完成交接
+    adopted --> [*]
+    rejected --> [*]
+    withdrawn --> [*]
+    expired --> [*]
+    closed --> [*]
+

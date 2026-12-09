@@ -1,0 +1,35 @@
+sequenceDiagram
+    title UC-12 记录救助评估、医疗和临时安置
+    autonumber
+    actor V as 志愿者
+    actor A as 管理员
+    participant UI as Web界面
+    participant API as 救助管理API
+    participant DB as 救助数据存储
+    participant N as 通知服务
+
+    V->>UI: 提交现场评估和建议措施
+    UI->>API: POST /rescue-cases/{id}/assessments
+    API->>DB: 保存评估并更新紧急程度
+    opt 需要医疗处理
+        V->>UI: 登记医疗机构、检查结果和专业建议
+        UI->>API: POST /rescue-cases/{id}/medical-records
+        API->>DB: 保存事实性医疗记录
+        API->>DB: 更新事件为医疗处理中
+    end
+    opt 需要临时安置
+        V->>UI: 提交安置时间和照料人
+        UI->>API: POST /rescue-cases/{id}/foster-placements
+        API->>DB: 校验照料人能力和时间冲突
+        alt 安置条件不满足
+            API-->>UI: 409 与冲突原因
+        else 可以安置
+            API->>DB: 创建有效安置记录
+            API->>N: 通知照料人和管理员
+            API-->>UI: 201 安置已开始
+        end
+    end
+    A->>UI: 审核阶段结果
+    UI->>API: POST /rescue-cases/{id}/recovery
+    API->>DB: 更新为康复观察
+    API-->>UI: 200 后续观察计划

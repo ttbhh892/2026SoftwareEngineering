@@ -1,0 +1,30 @@
+sequenceDiagram
+    title UC-06 救助线索核实并建立救助事件
+    autonumber
+    actor U as 注册用户
+    actor V as 志愿者
+    participant UI as Web界面
+    participant API as 救助管理API
+    participant DB as 救助数据存储
+    participant N as 通知服务
+
+    U->>UI: 提交事件、区域、照片和紧急程度
+    UI->>API: POST /rescue-clues
+    API->>DB: 保存待核实救助线索
+    DB-->>API: clueId
+    API-->>UI: 201 线索已提交
+    V->>UI: 领取线索并完成现场核实
+    UI->>API: POST /rescue-clues/{id}/assess
+    API->>DB: 检查志愿者身份和重复事件
+    alt 线索重复、虚假或已失效
+        DB-->>API: 无需建立新事件
+        API->>DB: 保存取消原因
+        API-->>UI: 200 线索已关闭
+    else 线索有效
+        V->>UI: 提交现场情况、紧急度和建议措施
+        UI->>API: POST /rescue-clues/{id}/convert-to-case
+        API->>DB: 事务创建救助事件和初次评估
+        DB-->>API: caseId
+        API->>N: 通知具备相应能力的志愿者
+        API-->>UI: 201 待分派救助事件
+    end

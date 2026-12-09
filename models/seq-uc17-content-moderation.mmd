@@ -1,0 +1,41 @@
+sequenceDiagram
+    title UC-17 举报并审核社区内容
+    autonumber
+    actor U as 举报用户
+    actor M as 社区审核员
+    actor A as 管理员
+    participant UI as Web界面
+    participant API as 社区治理API
+    participant DB as 社区数据存储
+    participant N as 通知服务
+    participant L as 审计日志
+
+    U->>UI: 选择举报原因并补充说明
+    UI->>API: POST /community/reports
+    API->>DB: 检查重复举报并保存待处理记录
+    API->>DB: 计算内容风险和举报次数
+    alt 达到高风险隐藏规则
+        API->>DB: 暂时隐藏内容
+        API->>N: 通知作者和审核员
+    end
+    M->>UI: 领取举报并查看必要证据
+    UI->>API: POST /moderation/reports/{id}/review
+    API->>DB: 校验审核员不能处理自己的内容或举报
+    alt 举报不成立
+        API->>DB: 恢复内容并关闭举报
+        API->>L: 记录恢复决定
+    else 举报成立且可修改
+        API->>DB: 更新内容为要求修改
+        API->>N: 通知作者修改
+        API->>L: 记录审核决定
+    else 严重违规
+        API->>DB: 下架内容并创建用户限制
+        API->>N: 通知作者处理结果
+        API->>L: 记录下架和限制
+    end
+    opt 作者申诉
+        A->>UI: 复核原始内容和审核记录
+        UI->>API: POST /admin/moderation/appeals/{id}/resolve
+        API->>DB: 维持或撤销原处理
+        API->>L: 记录最终决定
+    end

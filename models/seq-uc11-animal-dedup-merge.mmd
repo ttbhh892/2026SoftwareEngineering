@@ -1,0 +1,33 @@
+sequenceDiagram
+    title UC-11 识别重复动物并合并档案
+    autonumber
+    actor V as 核实志愿者
+    actor A as 管理员
+    participant UI as Web界面
+    participant API as 动物档案API
+    participant M as 相似候选服务
+    participant DB as 动物数据存储
+    participant L as 审计日志
+
+    V->>UI: 打开待核实动物线索
+    UI->>API: GET /animal-clues/{id}/duplicate-candidates
+    API->>M: 按区域、时间、外观和照片生成候选
+    M->>DB: 查询可能的已有动物
+    DB-->>M: 候选档案
+    M-->>API: 候选及相似度依据
+    API-->>UI: 候选列表
+    V->>UI: 标记疑似重复并提交人工说明
+    UI->>API: POST /animal-clues/{id}/duplicate-review
+    API->>DB: 保存候选与志愿者意见
+    A->>UI: 审核档案归并
+    UI->>API: POST /admin/animals/merge
+    API->>DB: 锁定源档案和目标档案
+    alt 不是同一动物
+        API->>DB: 保存“不合并”结论
+        API-->>UI: 200 保留独立档案
+    else 确认为同一动物
+        API->>DB: 迁移线索、观察和业务关联
+        API->>DB: 创建可恢复的合并记录
+        API->>L: 记录字段取舍、原因和操作者
+        API-->>UI: 200 合并后的目标档案
+    end

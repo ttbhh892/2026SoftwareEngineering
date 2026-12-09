@@ -1,0 +1,22 @@
+sequenceDiagram
+    title UC-15 发布经过身份校验的领养日记
+    autonumber
+    actor U as 领养者
+    participant UI as Web界面
+    participant API as 社区API
+    participant ADB as 领养数据存储
+    participant CDB as 社区数据存储
+
+    U->>UI: 选择已领养动物并填写近况
+    UI->>API: POST /community/adoption-diaries
+    API->>ADB: 校验用户与动物的有效领养关系
+    alt 用户不是该动物的领养者
+        ADB-->>API: 无有效关系
+        API-->>UI: 403
+        UI-->>U: 提示不能冒充领养者发布
+    else 领养关系有效
+        ADB-->>API: 试养或正式领养记录
+        API->>CDB: 保存领养日记、可见范围和动物关联
+        CDB-->>API: diaryId 与 postId
+        API-->>UI: 201 领养日记已发布
+    end

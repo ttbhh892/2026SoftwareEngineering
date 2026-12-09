@@ -1,0 +1,33 @@
+sequenceDiagram
+    title UC-13 完成试养、正式领养与回访
+    autonumber
+    actor U as 领养者
+    actor V as 回访志愿者
+    actor A as 管理员
+    participant UI as Web界面
+    participant API as 领养管理API
+    participant DB as 领养数据存储
+    participant N as 通知服务
+
+    N-->>U: 到达阶段回访时间
+    U->>UI: 提交动物近况、照片和问题
+    UI->>API: POST /trial-adoptions/{id}/follow-ups
+    API->>DB: 校验领养关系并保存回访资料
+    V->>UI: 查看回访并补充评估
+    UI->>API: POST /follow-ups/{id}/assessment
+    API->>DB: 保存志愿者评估
+    alt 状况正常且双方确认
+        A->>UI: 确认正式领养
+        UI->>API: POST /trial-adoptions/{id}/complete
+        API->>DB: 更新试养、申请和动物状态
+        API->>DB: 关闭其他未完成申请
+        API->>N: 通知全部相关人员
+    else 需要继续观察
+        API->>DB: 延长试养并生成下次回访
+        API->>N: 通知新的回访时间
+    else 无法继续领养
+        U->>UI: 提交终止或退养原因
+        UI->>API: POST /trial-adoptions/{id}/return
+        API->>DB: 创建退养记录并恢复动物状态
+        API->>N: 通知志愿者安排接回与安置
+    end

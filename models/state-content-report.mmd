@@ -1,0 +1,24 @@
+stateDiagram-v2
+    state "待处理" as pending
+    state "处理中" as reviewing
+    state "需要补充证据" as supplement
+    state "举报成立" as upheld
+    state "举报不成立" as dismissed
+    state "已申诉" as appealed
+    state "申诉复核中" as appealReview
+    state "处理完成" as completed
+
+    [*] --> pending : 用户提交举报
+    pending --> reviewing : 审核员领取
+    reviewing --> supplement : 信息不足
+    supplement --> reviewing : 举报人补充证据
+    supplement --> dismissed : 超期未补充
+    reviewing --> upheld : 确认违规
+    reviewing --> dismissed : 未发现违规
+    upheld --> appealed : 内容作者提交申诉
+    appealed --> appealReview : 管理员复核
+    appealReview --> dismissed : 撤销原处理并恢复内容
+    appealReview --> upheld : 维持原处理
+    upheld --> completed : 执行下架或用户限制
+    dismissed --> completed : 关闭举报
+    completed --> [*]

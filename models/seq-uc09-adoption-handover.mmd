@@ -1,0 +1,31 @@
+sequenceDiagram
+    title UC-09 确认交接并开始试养
+    autonumber
+    actor A as 管理员
+    actor U as 申请人
+    participant UI as 管理后台
+    participant API as 领养管理API
+    participant DB as 领养数据存储
+    participant N as 通知服务
+    participant L as 审计日志
+
+    A->>UI: 确认动物已实际交接
+    UI->>API: POST /admin/adoption-applications/{id}/handover
+    API->>DB: 锁定申请、动物和领养信息
+    alt 申请不是审核通过或动物不可领养
+        DB-->>API: 状态冲突
+        API-->>UI: 409
+    else 可以交接
+        API->>DB: 创建交接和试养记录
+        API->>DB: 更新申请为试养中
+        API->>DB: 更新动物为试养中
+        API->>DB: 暂停同一动物的其他申请
+        DB-->>API: 事务提交成功
+        API->>L: 记录管理员、动物和交接时间
+        API->>N: 通知申请人和相关志愿者
+        API-->>UI: 200 试养已开始
+    end
+    U->>UI: 查看试养计划和首次回访时间
+    UI->>API: GET /trial-adoptions/{id}
+    API->>DB: 校验领养关系
+    API-->>UI: 200 试养与回访计划

@@ -1,0 +1,25 @@
+stateDiagram-v2
+    state "待审核" as pending
+    state "待补充材料" as supplement
+    state "待培训" as training
+    state "正式志愿者" as active
+    state "暂停服务" as suspended
+    state "资格撤销" as revoked
+    state "审核拒绝" as rejected
+
+    [*] --> pending : 普通用户提交申请
+    pending --> supplement : 管理员要求补充材料
+    supplement --> pending : 用户重新提交
+    supplement --> rejected : 超期未补充
+    pending --> training : 资料审核通过但需要培训
+    pending --> active : 资料和能力审核通过
+    training --> active : 培训通过并授予能力标签
+    training --> rejected : 培训不通过
+    pending --> rejected : 审核拒绝
+    active --> suspended : 请假、违规调查或暂时停用
+    suspended --> active : 条件恢复
+    suspended --> revoked : 确认严重违规
+    active --> revoked : 管理员撤销资格
+    rejected --> pending : 允许重新申请
+    revoked --> [*]
+

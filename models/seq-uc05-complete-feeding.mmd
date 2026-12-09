@@ -1,0 +1,30 @@
+sequenceDiagram
+    title UC-05 完成喂养并登记记录
+    autonumber
+    actor V as 志愿者
+    participant UI as Web界面
+    participant API as 喂养管理API
+    participant FS as 文件服务
+    participant DB as 喂养数据存储
+
+    V->>UI: 打开待执行计划
+    UI->>API: GET /feeding-plans/{id}
+    API->>DB: 校验参与权限并读取计划
+    DB-->>API: 计划详情
+    API-->>UI: 200 计划详情
+    V->>UI: 填写实际时间、食物、数量和动物状态
+    UI->>API: POST /feeding-plans/{id}/complete
+    API->>DB: 锁定并检查计划状态
+    alt 计划已取消或已完成
+        DB-->>API: 非待执行状态
+        API-->>UI: 409 状态冲突
+    else 计划可完成
+        opt 上传现场照片
+            API->>FS: 校验并保存照片
+            FS-->>API: 文件标识
+        end
+        API->>DB: 新增喂养记录并更新计划为已完成
+        API-->>UI: 200 喂养记录
+        UI-->>V: 显示完成结果
+    end
+
