@@ -1,6 +1,20 @@
 # V2 分析模型源文件
 
-本目录保存校园流浪动物信息协作平台 V2.0 的分析模型。模型依据 [需求规约 V2.0](../docs/requirements/SRS-v2.md) 编写，覆盖静态类结构、关键对象生命周期和核心用例交互。所有源文件使用 Mermaid 文本格式，便于版本比较、PR 评审和重新生成图片。
+本目录保存校园流浪动物信息协作平台 V2.1 的分析模型。模型依据 [需求规约 V2.1](../docs/requirements/SRS-v2.md) 编写，覆盖参与者与用例、静态类结构、关键对象生命周期和核心用例交互。所有源文件使用 Mermaid 文本格式，便于版本比较、PR 评审和重新生成图片。
+
+## 总用例图
+
+| 文件 | 内容 |
+|---|---|
+| [use-case-overview.mmd](use-case-overview.mmd) | 游客、注册用户、志愿者、领养者、审核员、管理员与UC-01～UC-26的完整关系 |
+
+## 活动图
+
+| 文件 | 对应用例 |
+|---|---|
+| [activity-uc03-animal-clue-review.mmd](activity-uc03-animal-clue-review.mmd) | UC-03 提交并审核动物线索 |
+| [activity-uc04-create-feeding-plan.mmd](activity-uc04-create-feeding-plan.mmd) | UC-04 创建喂养计划并检查冲突 |
+| [activity-uc07-rescue-collaboration.mmd](activity-uc07-rescue-collaboration.mmd) | UC-07 多名志愿者协同完成救助任务 |
 
 ## 类图
 
@@ -56,13 +70,17 @@
 - 状态图必须包含正常路径、取消或拒绝路径以及可以恢复的异常路径。
 - 顺序图每张对应一个用例，包含权限校验、失败分支、事务边界或通知联动。
 - 类图停留在分析层，不直接等同于数据库表、Controller 或 ORM 实体。
-- 需求、用例与模型对应关系见 [追溯矩阵 V2](../docs/requirements/traceability-v2.md)。
+- 需求、用例与模型对应关系见 [追溯矩阵 V2.1](../docs/requirements/traceability-v2.md)。
+- 分析类职责和协作者见 [CRC卡](../docs/analysis/crc-cards.md)，三个核心流程正文见 [详细用例](../docs/analysis/detailed-use-cases.md)。
+- 第13周检查结论和问题关闭情况见 [分析模型评审记录](../docs/analysis/week13-analysis-review.md)。
 
 ## 预览
 
 使用支持 Mermaid 的编辑器打开 `.mmd`，或使用 Mermaid CLI 导出 SVG：
 
 ```sh
+npx @mermaid-js/mermaid-cli -i models/use-case-overview.mmd -o models/rendered/use-case-overview.svg
+npx @mermaid-js/mermaid-cli -i models/activity-uc03-animal-clue-review.mmd -o models/rendered/activity-uc03-animal-clue-review.svg
 npx @mermaid-js/mermaid-cli -i models/class-model.mmd -o models/rendered/class-model.svg
 npx @mermaid-js/mermaid-cli -i models/state-rescue-case.mmd -o models/rendered/state-rescue-case.svg
 npx @mermaid-js/mermaid-cli -i models/seq-uc17-content-moderation.mmd -o models/rendered/seq-uc17-content-moderation.svg
