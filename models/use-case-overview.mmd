@@ -1,0 +1,106 @@
+%%{init: {"flowchart": {"curve": "stepAfter", "nodeSpacing": 28, "rankSpacing": 45}}}%%
+flowchart LR
+    Visitor["游客"]
+    User["注册用户"]
+    Volunteer["志愿者"]
+    Adopter["领养者"]
+    Moderator["社区审核员"]
+    Admin["管理员"]
+
+    subgraph System["校园流浪动物信息协作平台"]
+        direction TB
+        subgraph Account["账号与权限"]
+            UC01(["UC-01 注册与登录"])
+            UC02(["UC-02 志愿者申请与审核"])
+            UC10(["UC-10 禁用或恢复账号"])
+            UC26(["UC-26 接收重要通知"])
+        end
+        subgraph Animal["动物档案与喂养"]
+            UC03(["UC-03 提交并审核动物线索"])
+            UC04(["UC-04 创建喂养计划"])
+            UC05(["UC-05 完成喂养记录"])
+            UC11(["UC-11 识别并合并重复档案"])
+            UC18(["UC-18 查询档案与观察历史"])
+            UC19(["UC-19 恢复错误合并档案"])
+            UC21(["UC-21 请假与喂养代班"])
+            UC22(["UC-22 处理错过喂养与异常"])
+        end
+        subgraph Rescue["救助协作"]
+            UC06(["UC-06 核实线索并建立救助事件"])
+            UC07(["UC-07 多人协同完成救助任务"])
+            UC12(["UC-12 记录评估、医疗与安置"])
+            UC20(["UC-20 申请并处理救助资源"])
+        end
+        subgraph Adoption["领养与回访"]
+            UC08(["UC-08 提交并审核领养申请"])
+            UC09(["UC-09 确认交接并开始试养"])
+            UC13(["UC-13 正式领养与定期回访"])
+            UC23(["UC-23 退养并重新安排动物"])
+        end
+        subgraph Community["社区与内容治理"]
+            UC14(["UC-14 发布社区动态"])
+            UC15(["UC-15 发布领养日记"])
+            UC16(["UC-16 评论、点赞、收藏与关注"])
+            UC17(["UC-17 举报并审核内容"])
+            UC24(["UC-24 设置内容可见范围"])
+            UC25(["UC-25 管理禁言与发布限制"])
+        end
+    end
+
+    Visitor --> UC18
+    User --> UC01
+    User --> UC02
+    User --> UC03
+    User --> UC06
+    User --> UC08
+    User --> UC14
+    User --> UC16
+    User --> UC17
+    User --> UC24
+    User --> UC26
+    Volunteer --> UC03
+    Volunteer --> UC04
+    Volunteer --> UC05
+    Volunteer --> UC06
+    Volunteer --> UC07
+    Volunteer --> UC11
+    Volunteer --> UC12
+    Volunteer --> UC18
+    Volunteer --> UC20
+    Volunteer --> UC21
+    Volunteer --> UC22
+    Adopter --> UC09
+    Adopter --> UC13
+    Adopter --> UC15
+    Adopter --> UC23
+    Moderator --> UC17
+    Moderator --> UC25
+    Admin --> UC02
+    Admin --> UC03
+    Admin --> UC07
+    Admin --> UC08
+    Admin --> UC09
+    Admin --> UC10
+    Admin --> UC11
+    Admin --> UC12
+    Admin --> UC13
+    Admin --> UC17
+    Admin --> UC19
+    Admin --> UC20
+    Admin --> UC21
+    Admin --> UC22
+    Admin --> UC23
+    Admin --> UC25
+
+    UC05 -. "异常时扩展" .-> UC22
+    UC06 -. "拆分任务" .-> UC07
+    UC08 -. "审核通过后" .-> UC09
+    UC09 -. "交接后" .-> UC13
+    UC13 -. "异常时扩展" .-> UC23
+    UC14 -. "设置范围" .-> UC24
+    UC17 -. "需要时限制用户" .-> UC25
+
+    classDef actor fill:#fff7e6,stroke:#ad6800,color:#000
+    classDef usecase fill:#e6f4ff,stroke:#1677ff,color:#000
+    class Visitor,User,Volunteer,Adopter,Moderator,Admin actor
+    class UC01,UC02,UC03,UC04,UC05,UC06,UC07,UC08,UC09,UC10,UC11,UC12,UC13,UC14,UC15,UC16,UC17,UC18,UC19,UC20,UC21,UC22,UC23,UC24,UC25,UC26 usecase
