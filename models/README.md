@@ -1,6 +1,15 @@
-# V2 分析模型源文件
+# 模型源文件
 
-本目录保存校园流浪动物信息协作平台 V2.1 的分析模型。模型依据 [需求规约 V2.1](../docs/requirements/SRS-v2.md) 编写，覆盖参与者与用例、静态类结构、关键对象生命周期和核心用例交互。所有源文件使用 Mermaid 文本格式，便于版本比较、PR 评审和重新生成图片。
+本目录保存校园流浪动物信息协作平台的分析模型和概要设计模型。模型依据 [需求规约 V2.1](../docs/requirements/SRS-v2.md) 编写；所有源文件使用 Mermaid 文本格式，便于版本比较、PR 评审和重新生成图片。
+
+## 第14周概要设计模型
+
+| 文件 | 内容 |
+|---|---|
+| [architecture-overview.mmd](architecture-overview.mmd) | Spring Modulith 核心系统、通知微服务、RabbitMQ、数据层与工程设施关系 |
+| [database-er.mmd](database-er.mmd) | 核心领域、Outbox、通知幂等记录和审计数据的 ER 关系 |
+
+以下文件为第13周需求分析模型。
 
 ## 总用例图
 
