@@ -1,0 +1,588 @@
+openapi: 3.0.3
+info:
+  title: 校园流浪动物信息协作平台 API
+  version: 1.0.0
+  description: 第14周概要设计评审用平台 HTTP API 契约，与 REQ-BASELINE-V2.1 对应；异步通知事件契约见 docs/design/api-contract.md。
+servers:
+  - url: /api/v1
+tags:
+  - name: Auth
+  - name: Volunteer
+  - name: Animal
+  - name: Feeding
+  - name: Rescue
+  - name: Adoption
+  - name: Community
+  - name: Moderation
+  - name: Notification
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: 注册用户
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/Register'
+      responses:
+        '201': {description: 注册成功, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: 登录并获取令牌
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LoginRequest'}
+      responses:
+        '200': {description: 登录成功, content: {application/json: {schema: {$ref: '#/components/schemas/TokenResponse'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /volunteer-applications:
+    post:
+      tags: [Volunteer]
+      summary: 提交志愿者申请
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VolunteerApplicationCreate'}
+      responses:
+        '201': {description: 已提交, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /admin/volunteer-applications/{id}/review:
+    post:
+      tags: [Volunteer]
+      summary: 审核志愿者申请
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        $ref: '#/components/requestBodies/ReviewDecision'
+      responses:
+        '200': {description: 审核完成, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /animal-clues:
+    post:
+      tags: [Animal]
+      summary: 提交动物线索
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnimalClueCreate'}
+      responses:
+        '201': {description: 已提交, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    get:
+      tags: [Animal]
+      summary: 查询本人或待核实线索
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Status'}]
+      responses:
+        '200': {description: 线索列表, content: {application/json: {schema: {$ref: '#/components/schemas/CluePage'}}}}
+  /animal-clues/{id}/review:
+    post:
+      tags: [Animal]
+      summary: 核实动物线索
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClueReview'}
+      responses:
+        '200': {description: 核实完成, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /animals:
+    get:
+      tags: [Animal]
+      summary: 查询公开动物档案
+      security: []
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Status'}]
+      responses:
+        '200': {description: 动物列表, content: {application/json: {schema: {$ref: '#/components/schemas/AnimalPage'}}}}
+  /animals/{id}:
+    get:
+      tags: [Animal]
+      summary: 查询动物档案
+      security: []
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: 动物档案, content: {application/json: {schema: {$ref: '#/components/schemas/Animal'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /animals/{id}/merge:
+    post:
+      tags: [Animal]
+      summary: 合并重复动物档案
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnimalMerge'}
+      responses:
+        '200': {description: 合并完成, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /feeding-plans:
+    post:
+      tags: [Feeding]
+      summary: 创建喂养计划
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FeedingPlanCreate'}
+      responses:
+        '201': {description: 已创建, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /feeding-plans/{id}/complete:
+    post:
+      tags: [Feeding]
+      summary: 完成喂养并登记记录
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FeedingRecordCreate'}
+      responses:
+        '200': {description: 已完成, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /rescue-cases:
+    post:
+      tags: [Rescue]
+      summary: 建立救助事件
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueCaseCreate'}
+      responses:
+        '201': {description: 已创建, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /rescue-cases/{id}/tasks:
+    post:
+      tags: [Rescue]
+      summary: 创建救助子任务
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueTaskCreate'}
+      responses:
+        '201': {description: 已创建, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /rescue-tasks/{id}/join:
+    post:
+      tags: [Rescue]
+      summary: 加入救助任务
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: 已加入, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /rescue-tasks/{id}/progress:
+    post:
+      tags: [Rescue]
+      summary: 更新救助任务进度
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProgressCreate'}
+      responses:
+        '201': {description: 已记录, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /adoption-applications:
+    post:
+      tags: [Adoption]
+      summary: 提交领养申请
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdoptionApplicationCreate'}
+      responses:
+        '201': {description: 已提交, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /admin/adoption-applications/{id}/review:
+    post:
+      tags: [Adoption]
+      summary: 审核领养申请
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        $ref: '#/components/requestBodies/ReviewDecision'
+      responses:
+        '200': {description: 审核完成, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /adoption-applications/{id}/handover:
+    post:
+      tags: [Adoption]
+      summary: 确认交接并开始试养
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HandoverRequest'}
+      responses:
+        '201': {description: 试养已开始, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /trial-adoptions/{id}/complete:
+    post:
+      tags: [Adoption]
+      summary: 处理试养结束决定
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TrialDecision'}
+      responses:
+        '200': {description: 已处理, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /community/posts:
+    post:
+      tags: [Community]
+      summary: 发布社区动态或领养日记
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommunityPostCreate'}
+      responses:
+        '201': {description: 已发布, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /community/posts/{id}/comments:
+    post:
+      tags: [Community]
+      summary: 评论动态
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommentCreate'}
+      responses:
+        '201': {description: 已评论, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /community/reports:
+    post:
+      tags: [Community]
+      summary: 举报内容
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ContentReportCreate'}
+      responses:
+        '201': {description: 已举报, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /moderation/reports/{id}/decision:
+    post:
+      tags: [Moderation]
+      summary: 处理内容举报
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ModerationDecision'}
+      responses:
+        '200': {description: 处置完成, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /notifications:
+    get:
+      tags: [Notification]
+      summary: 查询当前用户通知
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Status'}]
+      responses:
+        '200': {description: 通知列表, content: {application/json: {schema: {$ref: '#/components/schemas/NotificationPage'}}}}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer, format: int64}
+    Page:
+      name: page
+      in: query
+      schema: {type: integer, minimum: 0, default: 0}
+    Size:
+      name: size
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+    Status:
+      name: status
+      in: query
+      schema: {type: string}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string, minLength: 8, maxLength: 80}
+  requestBodies:
+    Register:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/RegisterRequest'}
+    ReviewDecision:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ReviewDecision'}
+  responses:
+    BadRequest: {description: 请求格式错误, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Unauthorized: {description: 未认证, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Forbidden: {description: 无权操作, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    NotFound: {description: 资源不存在, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Conflict: {description: 状态或版本冲突, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Unprocessable: {description: 违反业务规则, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [username, password, nickname]
+      properties:
+        username: {type: string, minLength: 4, maxLength: 40}
+        password: {type: string, minLength: 8, maxLength: 72, writeOnly: true}
+        nickname: {type: string, maxLength: 40}
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: {type: string}
+        password: {type: string, writeOnly: true}
+    TokenResponse:
+      type: object
+      required: [accessToken, expiresIn, refreshToken]
+      properties:
+        accessToken: {type: string}
+        expiresIn: {type: integer, example: 1800}
+        refreshToken: {type: string}
+    User:
+      type: object
+      required: [id, username, nickname, status]
+      properties:
+        id: {type: integer, format: int64}
+        username: {type: string}
+        nickname: {type: string}
+        status: {type: string, enum: [ACTIVE, DISABLED]}
+    VolunteerApplicationCreate:
+      type: object
+      required: [capabilities, reason]
+      properties:
+        capabilities: {type: array, minItems: 1, items: {type: string, enum: [FEEDING, TRANSPORT, MEDICAL_ASSIST, FOSTER, FOLLOW_UP]}}
+        reason: {type: string, maxLength: 1000}
+    AnimalClueCreate:
+      type: object
+      required: [areaId, appearance, foundAt]
+      properties:
+        areaId: {type: integer, format: int64}
+        appearance: {type: string, maxLength: 1000}
+        foundAt: {type: string, format: date-time}
+        mediaIds: {type: array, maxItems: 9, items: {type: integer, format: int64}}
+    ClueReview:
+      type: object
+      required: [decision, version]
+      properties:
+        decision: {type: string, enum: [REQUEST_MORE_INFO, REJECT, CREATE_ANIMAL, LINK_ANIMAL]}
+        targetAnimalId: {type: integer, format: int64}
+        note: {type: string, maxLength: 1000}
+        version: {type: integer, minimum: 0}
+    Animal:
+      type: object
+      required: [id, species, appearance, areaName, status]
+      properties:
+        id: {type: integer, format: int64}
+        displayName: {type: string}
+        species: {type: string, enum: [CAT, DOG, OTHER]}
+        appearance: {type: string}
+        areaName: {type: string, description: 公开的模糊活动区域}
+        status: {type: string}
+    AnimalMerge:
+      type: object
+      required: [sourceAnimalId, reason, version]
+      properties:
+        sourceAnimalId: {type: integer, format: int64}
+        reason: {type: string, maxLength: 1000}
+        fieldDecisions: {type: object, additionalProperties: {type: string}}
+        version: {type: integer, minimum: 0}
+    FeedingPlanCreate:
+      type: object
+      required: [animalId, plannedAt, food, expectedAmount]
+      properties:
+        animalId: {type: integer, format: int64}
+        plannedAt: {type: string, format: date-time}
+        recurrenceRule: {type: string, nullable: true}
+        food: {type: string, maxLength: 200}
+        expectedAmount: {type: string, maxLength: 100}
+        substituteId: {type: integer, format: int64}
+    FeedingRecordCreate:
+      type: object
+      required: [executedAt, result, animalCondition, version]
+      properties:
+        executedAt: {type: string, format: date-time}
+        result: {type: string, maxLength: 500}
+        animalCondition: {type: string, maxLength: 500}
+        mediaIds: {type: array, items: {type: integer, format: int64}}
+        version: {type: integer, minimum: 0}
+    RescueCaseCreate:
+      type: object
+      required: [animalId, urgency, summary]
+      properties:
+        animalId: {type: integer, format: int64}
+        urgency: {type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL]}
+        summary: {type: string, maxLength: 1000}
+    RescueTaskCreate:
+      type: object
+      required: [taskType, requiredCapability, deadline]
+      properties:
+        taskType: {type: string, enum: [FIELD_CHECK, TRANSPORT, MEDICAL, SUPPLY, FOSTER, FOLLOW_UP]}
+        requiredCapability: {type: string}
+        leaderId: {type: integer, format: int64}
+        deadline: {type: string, format: date-time}
+    ProgressCreate:
+      type: object
+      required: [content]
+      properties:
+        content: {type: string, maxLength: 1000}
+        mediaIds: {type: array, items: {type: integer, format: int64}}
+        markCompleted: {type: boolean, default: false}
+    AdoptionApplicationCreate:
+      type: object
+      required: [listingId, reason, livingEnvironment, petExperience]
+      properties:
+        listingId: {type: integer, format: int64}
+        reason: {type: string, maxLength: 1000}
+        livingEnvironment: {type: string, maxLength: 2000}
+        petExperience: {type: string, maxLength: 1000}
+        contact: {type: string, maxLength: 100, writeOnly: true}
+    HandoverRequest:
+      type: object
+      required: [startAt, expectedEndAt, version]
+      properties:
+        startAt: {type: string, format: date-time}
+        expectedEndAt: {type: string, format: date-time}
+        handoverNote: {type: string, maxLength: 1000}
+        version: {type: integer, minimum: 0}
+    TrialDecision:
+      type: object
+      required: [decision, reason, version]
+      properties:
+        decision: {type: string, enum: [FORMAL_ADOPTION, EXTEND, RETURN]}
+        reason: {type: string, maxLength: 1000}
+        newExpectedEndAt: {type: string, format: date-time}
+        version: {type: integer, minimum: 0}
+    CommunityPostCreate:
+      type: object
+      required: [postType, animalId, content]
+      properties:
+        postType: {type: string, enum: [UPDATE, ADOPTION_DIARY]}
+        animalId: {type: integer, format: int64}
+        content: {type: string, maxLength: 5000}
+        mediaIds: {type: array, maxItems: 9, items: {type: integer, format: int64}}
+    CommentCreate:
+      type: object
+      required: [content]
+      properties:
+        content: {type: string, maxLength: 1000}
+        parentId: {type: integer, format: int64}
+    ContentReportCreate:
+      type: object
+      required: [targetType, targetId, reason]
+      properties:
+        targetType: {type: string, enum: [POST, COMMENT]}
+        targetId: {type: integer, format: int64}
+        reason: {type: string, maxLength: 1000}
+    ModerationDecision:
+      type: object
+      required: [decision, reason, version]
+      properties:
+        decision: {type: string, enum: [DISMISS, HIDE_CONTENT, RESTORE_CONTENT, WARN_USER, RESTRICT_POST, RESTRICT_COMMENT]}
+        reason: {type: string, maxLength: 1000}
+        restrictionExpiresAt: {type: string, format: date-time}
+        version: {type: integer, minimum: 0}
+    ReviewDecision:
+      type: object
+      required: [decision, reason, version]
+      properties:
+        decision: {type: string, enum: [APPROVE, REJECT, REQUEST_MORE_INFO]}
+        reason: {type: string, maxLength: 1000}
+        version: {type: integer, minimum: 0}
+    ResourceRef:
+      type: object
+      required: [id]
+      properties:
+        id: {type: integer, format: int64}
+    StatusResult:
+      type: object
+      required: [id, status, version]
+      properties:
+        id: {type: integer, format: int64}
+        status: {type: string}
+        version: {type: integer}
+    ErrorDetail:
+      type: object
+      properties:
+        field: {type: string}
+        reason: {type: string}
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: {type: string, example: STATE_CONFLICT}
+        message: {type: string}
+        requestId: {type: string}
+        details: {type: array, items: {$ref: '#/components/schemas/ErrorDetail'}}
+    CluePage:
+      allOf:
+        - {$ref: '#/components/schemas/PageBase'}
+        - type: object
+          properties:
+            items: {type: array, items: {$ref: '#/components/schemas/AnimalClueCreate'}}
+    AnimalPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageBase'}
+        - type: object
+          properties:
+            items: {type: array, items: {$ref: '#/components/schemas/Animal'}}
+    NotificationPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageBase'}
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: {type: integer, format: int64}
+                  type: {type: string}
+                  content: {type: string}
+                  status: {type: string, enum: [UNREAD, READ]}
+    PageBase:
+      type: object
+      required: [page, size, total]
+      properties:
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer, format: int64}
+security:
+  - bearerAuth: []

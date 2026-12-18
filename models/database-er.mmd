@@ -1,0 +1,290 @@
+erDiagram
+    USERS ||--o{ USER_ROLES : has
+    ROLES ||--o{ USER_ROLES : grants
+    USERS ||--o{ VOLUNTEER_APPLICATIONS : submits
+    USERS ||--o{ ANIMAL_CLUES : reports
+    ACTIVITY_AREAS ||--o{ ANIMAL_CLUES : locates
+    ANIMAL_CLUES }o--o| ANIMALS : verifies_as
+    ACTIVITY_AREAS ||--o{ ANIMALS : active_in
+    ANIMALS ||--o{ ANIMAL_OBSERVATIONS : has
+    ANIMALS ||--o{ ANIMAL_MERGE_RECORDS : merge_source
+    ANIMALS ||--o{ ANIMAL_MERGE_RECORDS : merge_target
+    ANIMALS ||--o{ FEEDING_PLANS : scheduled_for
+    USERS ||--o{ FEEDING_PLANS : owns
+    FEEDING_PLANS ||--o{ FEEDING_ASSIGNMENTS : assigns
+    USERS ||--o{ FEEDING_ASSIGNMENTS : accepts
+    FEEDING_PLANS ||--o| FEEDING_RECORDS : produces
+    ANIMALS ||--o{ RESCUE_CASES : concerns
+    RESCUE_CASES ||--o{ RESCUE_TASKS : contains
+    RESCUE_TASKS ||--o{ TASK_PARTICIPANTS : includes
+    USERS ||--o{ TASK_PARTICIPANTS : joins
+    RESCUE_CASES ||--o{ RESOURCE_REQUESTS : requests
+    RESCUE_CASES ||--o{ MEDICAL_RECORDS : records
+    RESCUE_CASES ||--o{ FOSTER_PLACEMENTS : uses
+    ANIMALS ||--o{ ADOPTION_LISTINGS : offers
+    ADOPTION_LISTINGS ||--o{ ADOPTION_APPLICATIONS : receives
+    USERS ||--o{ ADOPTION_APPLICATIONS : applies
+    ADOPTION_APPLICATIONS ||--o| TRIAL_ADOPTIONS : starts
+    TRIAL_ADOPTIONS ||--o{ ADOPTION_FOLLOW_UPS : has
+    TRIAL_ADOPTIONS ||--o{ RETURN_RECORDS : may_end_with
+    USERS ||--o{ COMMUNITY_POSTS : authors
+    ANIMALS ||--o{ COMMUNITY_POSTS : relates_to
+    COMMUNITY_POSTS ||--o{ COMMENTS : has
+    USERS ||--o{ COMMENTS : writes
+    COMMUNITY_POSTS ||--o{ POST_REACTIONS : receives
+    USERS ||--o{ POST_REACTIONS : makes
+    USERS ||--o{ ANIMAL_FOLLOWS : follows
+    ANIMALS ||--o{ ANIMAL_FOLLOWS : followed_by
+    USERS ||--o{ CONTENT_REPORTS : reports
+    CONTENT_REPORTS ||--o| MODERATION_RECORDS : resolved_by
+    USERS ||--o{ USER_RESTRICTIONS : receives
+    USERS ||--o{ NOTIFICATIONS : receives
+    USERS ||--o{ AUDIT_LOGS : operates
+    USERS ||--o{ NOTIFICATION_OUTBOX : receives_event
+    NOTIFICATION_OUTBOX ||--o| NOTIFICATIONS : delivered_as
+
+    USERS {
+      bigint id PK
+      string username UK
+      string password_hash
+      string nickname
+      string contact_ciphertext
+      string status
+      int version
+    }
+    ROLES {
+      bigint id PK
+      string code UK
+      string name
+    }
+    USER_ROLES {
+      bigint user_id PK,FK
+      bigint role_id PK,FK
+    }
+    VOLUNTEER_APPLICATIONS {
+      bigint id PK
+      bigint applicant_id FK
+      string capabilities
+      string status
+      bigint reviewer_id FK
+    }
+    ACTIVITY_AREAS {
+      bigint id PK
+      string public_name
+      string geofence_ciphertext
+      int privacy_level
+    }
+    ANIMAL_CLUES {
+      bigint id PK
+      bigint reporter_id FK
+      bigint area_id FK
+      bigint animal_id FK
+      string appearance
+      datetime found_at
+      string status
+      int version
+    }
+    ANIMALS {
+      bigint id PK
+      bigint area_id FK
+      string display_name
+      string species
+      string appearance
+      string status
+      int version
+    }
+    ANIMAL_OBSERVATIONS {
+      bigint id PK
+      bigint animal_id FK
+      bigint observer_id FK
+      string health_summary
+      datetime observed_at
+    }
+    ANIMAL_MERGE_RECORDS {
+      bigint id PK
+      bigint source_animal_id FK
+      bigint target_animal_id FK
+      bigint operator_id FK
+      string field_decisions
+      string reason
+    }
+    FEEDING_PLANS {
+      bigint id PK
+      bigint animal_id FK
+      bigint owner_id FK
+      datetime planned_at
+      string recurrence_rule
+      string status
+      int version
+    }
+    FEEDING_ASSIGNMENTS {
+      bigint id PK
+      bigint plan_id FK
+      bigint volunteer_id FK
+      string assignment_type
+      string status
+    }
+    FEEDING_RECORDS {
+      bigint id PK
+      bigint plan_id FK
+      bigint executor_id FK
+      datetime executed_at
+      string animal_condition
+      string result
+    }
+    RESCUE_CASES {
+      bigint id PK
+      bigint animal_id FK
+      bigint owner_id FK
+      string urgency
+      string status
+      int version
+    }
+    RESCUE_TASKS {
+      bigint id PK
+      bigint case_id FK
+      bigint leader_id FK
+      string task_type
+      string required_capability
+      string status
+    }
+    TASK_PARTICIPANTS {
+      bigint id PK
+      bigint task_id FK
+      bigint volunteer_id FK
+      datetime joined_at
+      datetime left_at
+    }
+    RESOURCE_REQUESTS {
+      bigint id PK
+      bigint case_id FK
+      string resource_type
+      string status
+      bigint reviewer_id FK
+    }
+    MEDICAL_RECORDS {
+      bigint id PK
+      bigint case_id FK
+      string institution
+      string result_summary
+      string advice
+    }
+    FOSTER_PLACEMENTS {
+      bigint id PK
+      bigint case_id FK
+      bigint caregiver_id FK
+      datetime start_at
+      datetime end_at
+      string status
+    }
+    ADOPTION_LISTINGS {
+      bigint id PK
+      bigint animal_id FK
+      bigint publisher_id FK
+      string status
+      datetime published_at
+    }
+    ADOPTION_APPLICATIONS {
+      bigint id PK
+      bigint listing_id FK
+      bigint applicant_id FK
+      string private_profile_ciphertext
+      string status
+      int version
+    }
+    TRIAL_ADOPTIONS {
+      bigint id PK
+      bigint application_id FK
+      datetime start_at
+      datetime expected_end_at
+      string status
+    }
+    ADOPTION_FOLLOW_UPS {
+      bigint id PK
+      bigint trial_id FK
+      bigint author_id FK
+      datetime followed_at
+      string summary
+    }
+    RETURN_RECORDS {
+      bigint id PK
+      bigint trial_id FK
+      string reason
+      datetime returned_at
+    }
+    COMMUNITY_POSTS {
+      bigint id PK
+      bigint author_id FK
+      bigint animal_id FK
+      string post_type
+      string content
+      string status
+      int version
+    }
+    COMMENTS {
+      bigint id PK
+      bigint post_id FK
+      bigint author_id FK
+      bigint parent_id FK
+      string content
+      string status
+    }
+    POST_REACTIONS {
+      bigint post_id PK,FK
+      bigint user_id PK,FK
+      string reaction_type PK
+    }
+    ANIMAL_FOLLOWS {
+      bigint animal_id PK,FK
+      bigint user_id PK,FK
+    }
+    CONTENT_REPORTS {
+      bigint id PK
+      bigint reporter_id FK
+      string target_type
+      bigint target_id
+      string reason
+      string status
+    }
+    MODERATION_RECORDS {
+      bigint id PK
+      bigint report_id FK
+      bigint moderator_id FK
+      string decision
+      string reason
+    }
+    USER_RESTRICTIONS {
+      bigint id PK
+      bigint user_id FK
+      string restriction_type
+      datetime expires_at
+      string reason
+    }
+    NOTIFICATIONS {
+      bigint id PK
+      bigint recipient_id
+      string event_id UK
+      string type
+      string status
+      datetime read_at
+    }
+    NOTIFICATION_OUTBOX {
+      bigint id PK
+      string event_id UK
+      string event_type
+      int event_version
+      bigint recipient_id FK
+      string payload
+      string status
+      int retry_count
+      datetime published_at
+    }
+    AUDIT_LOGS {
+      bigint id PK
+      bigint operator_id FK
+      string action
+      string target_type
+      bigint target_id
+      string request_id
+      datetime created_at
+    }

@@ -1,0 +1,80 @@
+%%{init: {"flowchart": {"curve": "stepAfter", "nodeSpacing": 30, "rankSpacing": 46}}}%%
+flowchart TB
+    subgraph Client["客户端 Client"]
+        Web["用户端和管理后台<br/>Vue 3 + TypeScript"]
+    end
+
+    Gateway["Nginx / API 入口<br/>HTTPS 路由 限流"]
+
+    subgraph Core["核心系统 Core Application"]
+        Api["REST API /api/v1<br/>Spring Security JWT"]
+        subgraph Modulith["Spring Modulith 业务模块"]
+            Auth["账号权限<br/>Auth"]
+            Animal["动物档案<br/>Animal"]
+            Feeding["喂养协作<br/>Feeding"]
+            Rescue["救助协作<br/>Rescue"]
+            Adoption["领养回访<br/>Adoption"]
+            Community["社区治理<br/>Community"]
+            Support["文件 审计 Outbox<br/>Support"]
+        end
+        Publisher["Outbox Publisher<br/>重试和发布确认"]
+        Persistence["MyBatis Plus + Flyway<br/>本地事务和版本迁移"]
+    end
+
+    subgraph Notify["通知微服务 Notification Service"]
+        Consumer["幂等消费者<br/>重试 死信 人工补发"]
+        NotifyApi["通知查询 API"]
+        Channel["站内信 / 邮件适配器"]
+    end
+
+    subgraph Infra["数据与中间件 Infrastructure"]
+        MySQL[("MySQL 8<br/>核心业务 Outbox 审计")]
+        NotifyDB[("通知库<br/>通知记录 消费日志")]
+        Redis[("Redis<br/>缓存 限流 会话撤销")]
+        Rabbit[("RabbitMQ<br/>领域事件 死信队列")]
+        MinIO[("MinIO<br/>动物和业务图片")]
+    end
+
+    subgraph Ops["工程与运维 Engineering"]
+        CI["GitHub Actions<br/>架构检查 测试 构建"]
+        Tests["JUnit 5 + Testcontainers<br/>MySQL Redis RabbitMQ"]
+        Observe["Actuator + Micrometer<br/>OpenTelemetry"]
+        Compose["Docker Compose<br/>本地一键启动"]
+    end
+
+    External["地图 / 邮件服务"]
+
+    Web --> Gateway
+    Gateway --> Api
+    Gateway --> NotifyApi
+    Api --> Modulith
+    Modulith --> Persistence
+    Persistence --> MySQL
+    Api --> Redis
+    Support --> MinIO
+    Support --> External
+
+    Publisher --> MySQL
+    Publisher --> Rabbit
+    Rabbit --> Consumer
+    Consumer --> NotifyDB
+    Consumer --> Channel
+    Channel --> External
+    NotifyApi --> NotifyDB
+
+    CI -.验证.-> Tests
+    Tests -.集成测试.-> Core
+    Compose -.启动.-> Infra
+    Observe -.采集.-> Core
+    Observe -.采集.-> Notify
+
+    classDef client fill:#e6f4ff,stroke:#1677ff,color:#000
+    classDef core fill:#f6ffed,stroke:#52c41a,color:#000
+    classDef notify fill:#fff7e6,stroke:#fa8c16,color:#000
+    classDef infra fill:#fff1f0,stroke:#cf1322,color:#000
+    classDef ops fill:#f9f0ff,stroke:#722ed1,color:#000
+    class Web,Gateway client
+    class Api,Auth,Animal,Feeding,Rescue,Adoption,Community,Support,Publisher,Persistence core
+    class Consumer,NotifyApi,Channel notify
+    class MySQL,NotifyDB,Redis,Rabbit,MinIO,External infra
+    class CI,Tests,Observe,Compose ops
