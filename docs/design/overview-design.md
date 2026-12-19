@@ -41,7 +41,7 @@
 | 领养管理 `adoption` | 发布、申请审核、交接、试养、回访和退养 | FR-ADOPT-* |
 | 社区治理 `community` | 动态、评论、互动、领养日记、举报和审核 | FR-COMM-* |
 | 支撑模块 `support` | 文件、审计、Outbox、地图适配与定时任务 | SEC-*、NFR-* |
-| 通知服务 `notification-service` | 消费消息、站内通知、邮件发送、失败重试 | FR-NOTIFY-*、NFR-* |
+| 通知服务 `notification-service` | 消费消息、站内通知、邮件发送、失败重试 | FR-SYS-01、FR-SYS-02、NFR-* |
 
 核心模块之间只通过公开应用服务或领域事件协作，不允许跨模块 Controller 直接修改其他模块的数据表。Spring Modulith 架构测试在持续集成中检查非法依赖。所有写操作在服务端重新校验角色、对象归属和状态前置条件。
 
@@ -51,11 +51,11 @@
 
 ### 4.1 动物线索形成正式档案
 
-用户提交线索后进入待核实队列；志愿者领取并核实，系统依据区域、时间和外观产生重复候选。核实人选择关联已有档案或新建档案，管理员执行合并时同时保存字段取舍和恢复记录。该流程以线索状态和审计日志防止重复处理。
+用户提交线索后进入待核实队列；志愿者领取并核实，系统依据区域、时间和外观产生重复候选。核实人提出关联已有档案或新建档案的建议，管理员最终批准后才建立或关联正式档案。管理员执行档案合并时同时保存字段取舍和恢复记录。该流程以线索状态、版本和审计日志防止重复处理。
 
 ### 4.2 救助协作
 
-救助线索经评估形成救助事件，再拆成运输、就医、物资、安置等任务。任务加入、退出、进度更新均保留参与记录。救助事件的状态由领域服务根据任务和医疗/安置结果推进，不允许客户端任意指定终态。
+救助线索经评估形成救助事件，再拆成运输、就医、物资、安置等任务。任务加入、退出、进度更新均保留参与记录。最后一名参与者在执行前退出时任务重新待认领；执行中退出时任务暂停，由管理员协调接手。外部资源阻塞也可由负责人暂停，管理员确认恢复条件。参与者提交结果后由管理员验收，管理员可取消未结束任务并记录原因。救助事件的状态由领域服务根据任务和医疗/安置结果推进，不允许客户端任意指定终态。
 
 ### 4.3 领养与试养
 
@@ -67,7 +67,7 @@
 
 ## 5. 数据设计
 
-核心数据按账号、动物、喂养、救助、领养、社区和支撑七组组织，完整逻辑关系见 [数据库 ER 图](../../models/database-er.mmd)。其中 `notifications` 和消费日志由通知服务独立保存，与核心库只通过 `eventId` 和 `recipientId` 建立逻辑关联，不建立跨库外键。
+核心数据按账号、动物、喂养、救助、领养、社区和支撑七组组织，完整逻辑关系见 [数据库 ER 图](../../models/database-er.mmd)。周期性喂养计划对应多条执行记录；救助进度独立留痕；社区内容保存可见范围。其中 `notifications` 和消费日志由通知服务独立保存，与核心库只通过 `eventId` 和 `recipientId` 建立逻辑关联，不建立跨库外键。
 
 - 主键使用不可推测的 64 位 ID，所有业务表包含 `created_at`、`updated_at`；需要并发控制的聚合增加 `version`。
 - 状态变化保留业务记录，不用物理删除代替撤回、归档或隐藏。
@@ -110,8 +110,8 @@ RabbitMQ 事件属于内部契约，采用带版本号的消息结构，例如 `
 
 | 需求增量 | 设计模块 | 数据与接口 |
 |---|---|---|
-| 动物档案与线索核实 | `auth`、`animal` | `animal_clues`、`animals`、`/animal-clues`、`/animals` |
-| 喂养与救助协作 | `feeding`、`rescue` | `feeding_plans`、`rescue_cases`、`/feeding-plans`、`/rescue-cases` |
+| 动物档案与线索核实 | `auth`、`animal` | `animal_clues`、`animals`、`/animal-clues`、`/admin/animal-clues/{id}/approve`、`/animals` |
+| 喂养与救助协作 | `feeding`、`rescue` | `feeding_plans`、`feeding_records`、`rescue_cases`、`rescue_progress`、`/feeding-plans`、`/rescue-cases`、`/rescue-tasks/{id}/leave`、`/admin/rescue-tasks/{id}/review-result` |
 | 领养、试养与回访 | `adoption` | `adoption_applications`、`trial_adoptions`、`/adoption-applications` |
 | 社区与内容治理 | `community` | `community_posts`、`content_reports`、`/community/posts` |
 | 权限、通知与审计 | `auth`、`support`、`notification-service` | `user_roles`、`notification_outbox`、`notifications`、`audit_logs` |

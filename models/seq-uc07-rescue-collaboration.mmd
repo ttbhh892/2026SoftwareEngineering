@@ -3,39 +3,59 @@ sequenceDiagram
     autonumber
     actor L as 任务负责人
     actor V as 参与志愿者
+    actor P as 当前任务参与者
     actor A as 管理员
     participant UI as Web界面
     participant API as 救助管理API
-    participant DB as 救助数据存储
-    participant N as 通知服务
+    participant DB as 核心数据库
+    participant O as 通知Outbox
 
     A->>UI: 将救助事件拆分为运输、就医和安置任务
     UI->>API: POST /rescue-cases/{id}/tasks
-    API->>DB: 保存任务类型和能力要求
+    API->>DB: 保存任务类型和能力要求，状态为待认领
     L->>UI: 认领负责人任务
-    UI->>API: POST /rescue-tasks/{id}/participants
-    API->>DB: 校验志愿者能力和任务状态
+    UI->>API: POST /rescue-tasks/{id}/join
+    API->>DB: 校验志愿者能力和任务状态，记录参与
     alt 能力不符合或任务已结束
-        API-->>UI: 403/409
+        API-->>UI: 422/409
     else 可以加入
-        API->>DB: 新增负责人参与记录
-        API-->>UI: 201 已认领
+        API-->>UI: 200 已认领
+        V->>UI: 加入同一任务
+        UI->>API: POST /rescue-tasks/{id}/join
+        API->>DB: 记录协作者及加入时间
+        L->>UI: 开始执行
+        UI->>API: POST /rescue-tasks/{id}/start
+        API->>DB: 校验负责人及版本，更新为进行中
+        V->>UI: 记录处理措施和结果
+        UI->>API: POST /rescue-tasks/{id}/progress
+        API->>DB: 保存救助进度
+        opt 等待外部资源
+            L->>UI: 暂停任务并说明原因
+            UI->>API: POST /rescue-tasks/{id}/pause
+            API->>DB: 更新为已暂停
+            A->>UI: 确认资源到位并恢复任务
+            UI->>API: POST /rescue-tasks/{id}/resume
+            API->>DB: 校验已有参与者并恢复执行
+        end
+        opt 执行中最后一名参与者退出
+            V->>UI: 退出任务
+            UI->>API: POST /rescue-tasks/{id}/leave
+            API->>DB: 保留参与历史，任务进入已暂停
+            A->>UI: 安排符合能力要求的接手人
+            UI->>API: POST /rescue-tasks/{id}/assign
+            API->>DB: 记录接手人并恢复执行
+        end
+        P->>UI: 提交任务结果
+        UI->>API: POST /rescue-tasks/{id}/submit-result
+        API->>DB: 任务进入待验收
+        A->>UI: 验收任务结果
+        UI->>API: POST /admin/rescue-tasks/{id}/review-result
+        alt 验收通过
+            API->>DB: 更新任务和救助事件状态
+            API->>O: 同一事务写入通知事件
+            API-->>UI: 200 任务已完成
+        else 退回继续处理
+            API->>DB: 记录退回原因，恢复进行中
+            API-->>UI: 200 任务进行中
+        end
     end
-    V->>UI: 加入同一任务
-    UI->>API: POST /rescue-tasks/{id}/participants
-    API->>DB: 新增协作者参与记录
-    L->>UI: 开始任务并更新处理进度
-    UI->>API: POST /rescue-tasks/{id}/progress
-    API->>DB: 更新为进行中并保存进度
-    API->>N: 通知全部参与者
-    opt 等待外部资源
-        L->>UI: 暂停任务并说明原因
-        UI->>API: POST /rescue-tasks/{id}/pause
-        API->>DB: 更新为已暂停
-    end
-    A->>UI: 验收任务结果
-    UI->>API: POST /rescue-tasks/{id}/complete
-    API->>DB: 更新任务和救助事件状态
-    API->>N: 通知参与者
-    API-->>UI: 200 完整任务时间线
-

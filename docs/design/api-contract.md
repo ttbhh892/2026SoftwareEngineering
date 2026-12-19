@@ -9,8 +9,8 @@
 - 时间格式：UTC 的 ISO 8601，例如 `2026-12-17T08:30:00Z`
 - 认证方式：`Authorization: Bearer <access-token>`
 - 请求追踪：服务端生成或透传 `X-Request-Id`
-- 关键创建接口支持 `Idempotency-Key`，相同用户和键不得生成重复业务记录
-- 列表参数统一为 `page`（从 0 开始）、`size`（默认 20，最大 100）和 `sort`
+- 关键创建接口要求 `Idempotency-Key`：同一用户对同一接口使用同一键且请求内容相同时，返回首次请求的结果，不生成第二条记录；同一键对应不同内容时返回 `409 DUPLICATE_REQUEST`
+- 列表参数统一为 `page`（从 0 开始）、`size`（默认 20，最大 100）和 `sort`；当前只允许按 `createdAt,asc` 或 `createdAt,desc` 排序，默认按创建时间倒序
 
 ## 2. 返回格式
 
@@ -42,7 +42,7 @@
 | 401 | `UNAUTHENTICATED` | 未登录或令牌失效 |
 | 403 | `FORBIDDEN` | 角色或对象归属不满足 |
 | 404 | `RESOURCE_NOT_FOUND` | 资源不存在或无权感知其存在 |
-| 409 | `STATE_CONFLICT`、`DUPLICATE_REQUEST` | 状态冲突、版本冲突或幂等重复 |
+| 409 | `STATE_CONFLICT`、`DUPLICATE_REQUEST` | 状态冲突、版本冲突或同一幂等键对应不同请求内容 |
 | 422 | `BUSINESS_RULE_VIOLATION` | 参数合法但违反领域规则 |
 | 429 | `RATE_LIMITED` | 请求频率超限 |
 
@@ -66,7 +66,8 @@
 | `POST /volunteer-applications` | 申请志愿者 | 注册用户 |
 | `POST /admin/volunteer-applications/{id}/review` | 审核志愿者 | 管理员；只能审核待处理申请 |
 | `POST /animal-clues` | 提交动物线索 | 注册用户；幂等 |
-| `POST /animal-clues/{id}/review` | 核实线索 | 志愿者/管理员 |
+| `POST /animal-clues/{id}/review` | 核实线索并提出建档或关联建议 | 志愿者/管理员；不会直接建立正式档案 |
+| `POST /admin/animal-clues/{id}/approve` | 最终批准建档或关联已有档案 | 管理员；必须已有核实建议，记录决定和版本 |
 | `GET /animals`、`GET /animals/{id}` | 查询动物公开档案 | 公开；敏感字段过滤 |
 | `POST /animals/{id}/merge` | 合并重复档案 | 管理员；记录取舍与原因 |
 | `POST /feeding-plans` | 创建喂养计划 | 具备喂养能力的志愿者 |
@@ -74,7 +75,15 @@
 | `POST /rescue-cases` | 建立救助事件 | 志愿者/管理员 |
 | `POST /rescue-cases/{id}/tasks` | 拆分救助任务 | 事件负责人/管理员 |
 | `POST /rescue-tasks/{id}/join` | 加入任务 | 满足能力要求的志愿者 |
+| `POST /rescue-tasks/{id}/start` | 开始执行已认领任务 | 任务负责人 |
 | `POST /rescue-tasks/{id}/progress` | 更新任务进度 | 任务参与者 |
+| `POST /rescue-tasks/{id}/leave` | 退出任务并保留贡献记录 | 当前参与者；最后一人退出时按阶段重开认领或暂停 |
+| `POST /rescue-tasks/{id}/assign` | 为暂停任务安排接手人 | 管理员；核实接手人能力后恢复任务 |
+| `POST /rescue-tasks/{id}/pause` | 因资源等条件阻塞而暂停 | 任务负责人；须说明原因 |
+| `POST /rescue-tasks/{id}/resume` | 确认阻塞解除并恢复 | 管理员；须有参与者接手 |
+| `POST /rescue-tasks/{id}/submit-result` | 提交任务结果等待验收 | 任务参与者；须已有进度或结果记录 |
+| `POST /admin/rescue-tasks/{id}/review-result` | 验收结果或退回继续处理 | 管理员；验收通过后才标记完成 |
+| `POST /admin/rescue-tasks/{id}/cancel` | 取消任务 | 管理员；保存原因和历史 |
 | `POST /adoption-applications` | 提交领养申请 | 注册用户；幂等 |
 | `POST /admin/adoption-applications/{id}/review` | 审核领养申请 | 管理员 |
 | `POST /adoption-applications/{id}/handover` | 确认交接并创建试养 | 管理员；申请须已通过 |
@@ -83,13 +92,16 @@
 | `POST /community/posts/{id}/comments` | 评论 | 未被限制评论的注册用户 |
 | `POST /community/reports` | 举报内容 | 注册用户；同一内容避免重复举报 |
 | `POST /moderation/reports/{id}/decision` | 作出处置决定 | 审核员/管理员 |
-| `GET /notifications` | 查询本人通知 | 当前登录用户 |
+| `GET /notifications` | 查询本人通知 | 当前登录用户；服务端以令牌中的用户 ID 限定接收人，不接受客户端指定他人 ID |
 
 ## 5. 状态与并发约定
 
 - 请求不能直接写入任意 `status`，只调用明确的审核、交接、完成等动作接口。
 - 服务端同时检查当前状态和操作者权限；不满足时返回 `409 STATE_CONFLICT` 或 `403 FORBIDDEN`。
 - 可编辑聚合携带 `version`。提交旧版本返回 409，客户端刷新后重新确认。
+- 核实人可以提出新建或关联档案建议；只有管理员批准后才建立或关联正式档案。退回核实时保留原建议和审核记录。
+- 救助任务在已认领阶段最后一名参与者退出时回到待认领；进行中最后一名参与者退出时进入已暂停，由管理员协调接手。已完成或已取消任务不允许加入、退出或改写进度。参与者提交结果后进入待验收，管理员通过后才完成；退回则继续执行。管理员可以取消未结束任务。
+- 喂养执行记录包含实际时间、食物、数量、动物状态和说明；周期性计划可以产生多条执行记录。
 - 领养交接、档案合并和审核决定在单个本地事务中写业务记录与审计/Outbox 记录。
 - 外部通知发送失败不改变已经成功的业务结论。核心系统通过 Outbox 向 RabbitMQ 至少投递一次，通知服务以 `eventId` 幂等消费；超过重试阈值的消息进入死信队列。
 

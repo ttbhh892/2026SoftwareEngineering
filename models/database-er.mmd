@@ -13,11 +13,13 @@ erDiagram
     USERS ||--o{ FEEDING_PLANS : owns
     FEEDING_PLANS ||--o{ FEEDING_ASSIGNMENTS : assigns
     USERS ||--o{ FEEDING_ASSIGNMENTS : accepts
-    FEEDING_PLANS ||--o| FEEDING_RECORDS : produces
+    FEEDING_PLANS ||--o{ FEEDING_RECORDS : produces
     ANIMALS ||--o{ RESCUE_CASES : concerns
     RESCUE_CASES ||--o{ RESCUE_TASKS : contains
     RESCUE_TASKS ||--o{ TASK_PARTICIPANTS : includes
     USERS ||--o{ TASK_PARTICIPANTS : joins
+    RESCUE_TASKS ||--o{ RESCUE_PROGRESS : records
+    USERS ||--o{ RESCUE_PROGRESS : updates
     RESCUE_CASES ||--o{ RESOURCE_REQUESTS : requests
     RESCUE_CASES ||--o{ MEDICAL_RECORDS : records
     RESCUE_CASES ||--o{ FOSTER_PLACEMENTS : uses
@@ -38,10 +40,9 @@ erDiagram
     USERS ||--o{ CONTENT_REPORTS : reports
     CONTENT_REPORTS ||--o| MODERATION_RECORDS : resolved_by
     USERS ||--o{ USER_RESTRICTIONS : receives
-    USERS ||--o{ NOTIFICATIONS : receives
     USERS ||--o{ AUDIT_LOGS : operates
     USERS ||--o{ NOTIFICATION_OUTBOX : receives_event
-    NOTIFICATION_OUTBOX ||--o| NOTIFICATIONS : delivered_as
+    %% NOTIFICATIONS 位于独立通知库，与核心库仅凭 event_id 和 recipient_id 逻辑关联
 
     USERS {
       bigint id PK
@@ -114,6 +115,8 @@ erDiagram
       bigint owner_id FK
       datetime planned_at
       string recurrence_rule
+      string food
+      string expected_amount
       string status
       int version
     }
@@ -129,6 +132,8 @@ erDiagram
       bigint plan_id FK
       bigint executor_id FK
       datetime executed_at
+      string actual_food
+      string actual_amount
       string animal_condition
       string result
     }
@@ -147,6 +152,14 @@ erDiagram
       string task_type
       string required_capability
       string status
+      int version
+    }
+    RESCUE_PROGRESS {
+      bigint id PK
+      bigint task_id FK
+      bigint author_id FK
+      string content
+      datetime created_at
     }
     TASK_PARTICIPANTS {
       bigint id PK
@@ -217,6 +230,7 @@ erDiagram
       bigint author_id FK
       bigint animal_id FK
       string post_type
+      string visibility
       string content
       string status
       int version

@@ -79,13 +79,13 @@ paths:
     get:
       tags: [Animal]
       summary: 查询本人或待核实线索
-      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Status'}]
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}, {$ref: '#/components/parameters/Status'}]
       responses:
         '200': {description: 线索列表, content: {application/json: {schema: {$ref: '#/components/schemas/CluePage'}}}}
   /animal-clues/{id}/review:
     post:
       tags: [Animal]
-      summary: 核实动物线索
+      summary: 志愿者或管理员核实动物线索并提交处理建议
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody:
         required: true
@@ -93,7 +93,21 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/ClueReview'}
       responses:
-        '200': {description: 核实完成, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '200': {description: 核实结果已记录，建档或关联仍需管理员批准, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/animal-clues/{id}/approve:
+    post:
+      tags: [Animal]
+      summary: 管理员最终批准建档或关联已有档案
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClueApproval'}
+      responses:
+        '200': {description: 线索处理已批准, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
   /animals:
@@ -101,7 +115,7 @@ paths:
       tags: [Animal]
       summary: 查询公开动物档案
       security: []
-      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Status'}]
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}, {$ref: '#/components/parameters/Status'}]
       responses:
         '200': {description: 动物列表, content: {application/json: {schema: {$ref: '#/components/schemas/AnimalPage'}}}}
   /animals/{id}:
@@ -188,6 +202,20 @@ paths:
       responses:
         '200': {description: 已加入, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
         '422': {$ref: '#/components/responses/Unprocessable'}
+  /rescue-tasks/{id}/start:
+    post:
+      tags: [Rescue]
+      summary: 任务负责人开始执行已认领任务
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueTaskAction'}
+      responses:
+        '200': {description: 任务已开始, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /rescue-tasks/{id}/progress:
     post:
       tags: [Rescue]
@@ -201,6 +229,104 @@ paths:
       responses:
         '201': {description: 已记录, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /rescue-tasks/{id}/leave:
+    post:
+      tags: [Rescue]
+      summary: 参与者退出未结束的任务
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueTaskAction'}
+      responses:
+        '200': {description: 退出已记录，最后一人退出时按任务阶段重新待认领或暂停, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /rescue-tasks/{id}/assign:
+    post:
+      tags: [Rescue]
+      summary: 管理员为暂停的任务协调接手人
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueTaskAssignment'}
+      responses:
+        '200': {description: 接手人已记录，任务恢复执行, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /rescue-tasks/{id}/pause:
+    post:
+      tags: [Rescue]
+      summary: 负责人因外部资源等原因暂停任务
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueTaskAction'}
+      responses:
+        '200': {description: 任务已暂停, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /rescue-tasks/{id}/resume:
+    post:
+      tags: [Rescue]
+      summary: 管理员确认阻塞解除且任务已有接手人后恢复执行
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueTaskAction'}
+      responses:
+        '200': {description: 任务已恢复, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /rescue-tasks/{id}/submit-result:
+    post:
+      tags: [Rescue]
+      summary: 任务参与者提交结果等待管理员验收
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueTaskAction'}
+      responses:
+        '200': {description: 结果已提交待验收, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/rescue-tasks/{id}/review-result:
+    post:
+      tags: [Rescue]
+      summary: 管理员验收救助任务结果
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueTaskReview'}
+      responses:
+        '200': {description: 通过则完成任务，退回则继续处理, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/rescue-tasks/{id}/cancel:
+    post:
+      tags: [Rescue]
+      summary: 管理员取消任务并保留原因及历史
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueTaskAction'}
+      responses:
+        '200': {description: 任务已取消, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /adoption-applications:
     post:
       tags: [Adoption]
@@ -305,7 +431,7 @@ paths:
     get:
       tags: [Notification]
       summary: 查询当前用户通知
-      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Status'}]
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}, {$ref: '#/components/parameters/Status'}]
       responses:
         '200': {description: 通知列表, content: {application/json: {schema: {$ref: '#/components/schemas/NotificationPage'}}}}
 components:
@@ -328,6 +454,11 @@ components:
       name: size
       in: query
       schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+    Sort:
+      name: sort
+      in: query
+      description: 按创建时间排序，默认倒序
+      schema: {type: string, enum: ['createdAt,asc', 'createdAt,desc'], default: 'createdAt,desc'}
     Status:
       name: status
       in: query
@@ -402,9 +533,28 @@ components:
       type: object
       required: [decision, version]
       properties:
-        decision: {type: string, enum: [REQUEST_MORE_INFO, REJECT, CREATE_ANIMAL, LINK_ANIMAL]}
+        decision: {type: string, enum: [REQUEST_MORE_INFO, REJECT, MARK_EXPIRED, RECOMMEND_CREATE_ANIMAL, RECOMMEND_LINK_ANIMAL]}
         targetAnimalId: {type: integer, format: int64}
         note: {type: string, maxLength: 1000}
+        version: {type: integer, minimum: 0}
+    ClueApproval:
+      type: object
+      required: [decision, version]
+      properties:
+        decision: {type: string, enum: [APPROVE_CREATE_ANIMAL, APPROVE_LINK_ANIMAL, RETURN_FOR_REVIEW]}
+        targetAnimalId: {type: integer, format: int64, description: 批准关联已有档案时必填}
+        reason: {type: string, maxLength: 1000}
+        version: {type: integer, minimum: 0}
+    AnimalClue:
+      type: object
+      required: [id, areaId, appearance, foundAt, status, version]
+      properties:
+        id: {type: integer, format: int64}
+        areaId: {type: integer, format: int64}
+        appearance: {type: string}
+        foundAt: {type: string, format: date-time}
+        mediaIds: {type: array, items: {type: integer, format: int64}}
+        status: {type: string, description: 核实流程中的当前状态}
         version: {type: integer, minimum: 0}
     Animal:
       type: object
@@ -436,9 +586,11 @@ components:
         substituteId: {type: integer, format: int64}
     FeedingRecordCreate:
       type: object
-      required: [executedAt, result, animalCondition, version]
+      required: [executedAt, actualFood, actualAmount, result, animalCondition, version]
       properties:
         executedAt: {type: string, format: date-time}
+        actualFood: {type: string, maxLength: 200}
+        actualAmount: {type: string, maxLength: 100}
         result: {type: string, maxLength: 500}
         animalCondition: {type: string, maxLength: 500}
         mediaIds: {type: array, items: {type: integer, format: int64}}
@@ -464,7 +616,26 @@ components:
       properties:
         content: {type: string, maxLength: 1000}
         mediaIds: {type: array, items: {type: integer, format: int64}}
-        markCompleted: {type: boolean, default: false}
+    RescueTaskAction:
+      type: object
+      required: [reason, version]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 1000}
+        version: {type: integer, minimum: 0}
+    RescueTaskAssignment:
+      type: object
+      required: [volunteerId, reason, version]
+      properties:
+        volunteerId: {type: integer, format: int64}
+        reason: {type: string, minLength: 1, maxLength: 1000}
+        version: {type: integer, minimum: 0}
+    RescueTaskReview:
+      type: object
+      required: [decision, reason, version]
+      properties:
+        decision: {type: string, enum: [APPROVE, RETURN_FOR_WORK]}
+        reason: {type: string, minLength: 1, maxLength: 1000}
+        version: {type: integer, minimum: 0}
     AdoptionApplicationCreate:
       type: object
       required: [listingId, reason, livingEnvironment, petExperience]
@@ -498,6 +669,7 @@ components:
         animalId: {type: integer, format: int64}
         content: {type: string, maxLength: 5000}
         mediaIds: {type: array, maxItems: 9, items: {type: integer, format: int64}}
+        visibility: {type: string, enum: [PUBLIC, RELATED_VOLUNTEERS, ADMINS_ONLY], description: 领养日记可选择范围，普通动态按授权规则校验}
     CommentCreate:
       type: object
       required: [content]
@@ -556,7 +728,7 @@ components:
         - {$ref: '#/components/schemas/PageBase'}
         - type: object
           properties:
-            items: {type: array, items: {$ref: '#/components/schemas/AnimalClueCreate'}}
+            items: {type: array, items: {$ref: '#/components/schemas/AnimalClue'}}
     AnimalPage:
       allOf:
         - {$ref: '#/components/schemas/PageBase'}
