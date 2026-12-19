@@ -23,7 +23,7 @@ flowchart TB
 
     subgraph Notify["通知微服务 Notification Service"]
         Consumer["幂等消费者<br/>重试 死信 人工补发"]
-        NotifyApi["通知查询 API"]
+        NotifyApi["通知查询 API<br/>按令牌用户过滤"]
         Channel["站内信 / 邮件适配器"]
     end
 
@@ -53,6 +53,7 @@ flowchart TB
     Api --> Redis
     Support --> MinIO
     Support --> External
+    Support --> Publisher
 
     Publisher --> MySQL
     Publisher --> Rabbit

@@ -3,6 +3,7 @@ stateDiagram-v2
     state "已认领" as claimed
     state "进行中" as inProgress
     state "已暂停" as paused
+    state "待验收" as pendingReview
     state "已完成" as completed
     state "已取消" as cancelled
 
@@ -13,11 +14,14 @@ stateDiagram-v2
     inProgress --> paused : 等待资源、医疗或条件变化
     inProgress --> paused : 最后一名参与者退出，等待管理员协调
     paused --> inProgress : 阻塞条件解除且有参与者接手
-    inProgress --> completed : 结果验收通过
+    inProgress --> pendingReview : 参与者提交结果
+    pendingReview --> inProgress : 管理员退回继续处理
+    pendingReview --> completed : 管理员验收通过
     waiting --> cancelled : 管理员取消并记录原因
     claimed --> cancelled : 管理员取消并记录原因
     inProgress --> cancelled : 管理员取消并记录原因
     paused --> cancelled : 管理员确认无法继续并记录取消原因
+    pendingReview --> cancelled : 管理员取消并记录原因
     completed --> [*]
     cancelled --> [*]
 

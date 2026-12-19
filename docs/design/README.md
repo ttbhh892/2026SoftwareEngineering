@@ -13,6 +13,7 @@
 | [ADR-002](../adr/ADR-002-outbox-notification-service.md) | 使用 Outbox、RabbitMQ 和通知微服务的决策与约束 |
 | [系统架构图](../../models/architecture-overview.mmd) | 客户端、业务模块、数据层和外部服务关系 |
 | [数据库 ER 图](../../models/database-er.mmd) | 账号、动物、喂养、救助、领养、社区及支撑表关系 |
+| [复核记录](review-notes.md) | 已修正的不一致、基线前待确认事项和评审顺序 |
 
 ## 评审重点
 
