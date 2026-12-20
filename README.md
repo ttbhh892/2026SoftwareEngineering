@@ -6,7 +6,18 @@
 
 ## 当前进度
 
-当前处于课程第13周“需求分析与分析模型”阶段。V2.1候选基线覆盖26个用例、5张类图、10张状态图、17张顺序图、3张活动图和1张总用例图；PR经非作者成员批准并合并后，`REQ-BASELINE-V2.1` 正式生效。
+当前处于课程第14周“项目设计建模讨论（一）”阶段。在需求基线 V2.1 上已形成概要设计、系统架构图、数据库 ER 图、API 契约和架构决策记录；经 PR 人工评审后形成 `DESIGN-BASELINE-V1.0`。
+
+### 第14周材料入口
+
+- [概要设计材料总览](docs/design/README.md)
+- [概要设计说明书](docs/design/overview-design.md)
+- [API 契约说明](docs/design/api-contract.md)
+- [OpenAPI 3.0 源文件](api/openapi.yaml)
+- [ADR-001：采用模块化单体架构](docs/adr/ADR-001-modular-monolith.md)
+- [ADR-002：Outbox 与通知微服务](docs/adr/ADR-002-outbox-notification-service.md)
+- [系统架构图](models/architecture-overview.mmd)
+- [数据库 ER 图](models/database-er.mmd)
 
 ### 第13周材料入口
 
@@ -40,6 +51,10 @@
 ## 项目落地方式
 
 项目选择一个校区作为试点，通过访谈志愿者、普通学生、领养者和管理人员确认真实流程。系统按四个增量交付：可信动物档案，喂养与救助协作，领养试养与回访，动物社区与内容治理。系统不依赖学校内部平台或硬件设备，首版可接入地图区域展示、外部通知和对象存储中的至少一种服务，因此开发范围可控，也能形成真实可运行的课程成果。
+
+## 技术路线
+
+核心业务采用 Vue 3、Spring Boot 3、Spring Security、Spring Modulith、MySQL 和 Flyway，以模块化单体保证领域边界与本地事务；Redis 用于可重建缓存和接口限流，MinIO 保存图片。核心闭环稳定后，通过事务 Outbox、RabbitMQ 和独立通知服务实现异步通知、幂等消费、重试与死信处理。项目使用 Testcontainers、Docker Compose、GitHub Actions 和 OpenTelemetry 完成集成测试、持续集成、一键启动和跨服务观测。
 
 ## 隐私与安全说明
 
