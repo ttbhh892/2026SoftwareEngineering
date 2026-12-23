@@ -30,6 +30,8 @@ Copy-Item .env.example .env
 .\scripts\dev.ps1 -Profile full
 ```
 
+只启动核心应用与网页（不启动通知服务）时使用 `-Profile apps`。此模式下网页的通知查询接口暂不可用，其余网页与核心 API 可启动和访问。CI 会启动该模式并检查容器健康状态、网页入口及 API 路由。
+
 `.env`只用于本机，不得提交。共享环境必须替换全部`change-me`值。
 
 ## 本地开发
