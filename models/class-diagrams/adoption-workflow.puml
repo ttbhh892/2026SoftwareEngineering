@@ -1,0 +1,83 @@
+@startuml
+title 校园流浪动物信息协作平台 - 领养业务类图
+
+left to right direction
+hide empty members
+skinparam classAttributeIconSize 0
+
+class "用户" as User {
+  用户ID userId
+  昵称
+  联系方式
+  角色
+  提交领养申请()
+  撤回申请()
+}
+
+class "动物档案" as Animal {
+  +动物ID
+  +昵称
+  +健康状况
+  +绝育情况
+  +档案状态
+  +标记为已领养()
+}
+
+class "领养信息" as AdoptionListing {
+  +信息ID
+  +领养要求
+  +补充说明
+  +发布状态
+  +发布时间
+  +开放申请()
+  +结束发布()
+}
+
+class "领养申请" as AdoptionApplication {
+  +申请ID
+  +联系方式
+  +领养原因
+  +居住环境
+  +养宠经验
+  +申请状态
+  +审核意见
+  +提交()
+  +审核通过()
+  +审核拒绝()
+  +撤回()
+}
+
+class "领养交接记录" as AdoptionRecord {
+  +记录ID
+  +完成时间
+  +交接说明
+  +确认完成()
+}
+
+class "媒体文件" as MediaFile {
+  +文件ID
+  +文件类型
+  +存储地址
+}
+
+Animal "1" -- "0..*" AdoptionListing : 发布 >
+AdoptionListing "1" o-- "0..*" AdoptionApplication : 接收申请
+AdoptionListing "1" o-- "0..*" MediaFile : 展示照片
+AdoptionApplication "0..*" --> "1" User : 申请人 >
+AdoptionApplication "0..*" --> "0..1" User : 审核管理员 >
+AdoptionApplication "1" o-- "0..1" AdoptionRecord : 通过后完成交接 >
+AdoptionRecord "0..*" --> "1" User : 登记管理员 >
+
+note bottom of AdoptionApplication
+  仅“待审核”或“审核通过但未交接”的申请可撤回；
+  实际交接完成后才进入“已完成”。
+end note
+
+note bottom of AdoptionRecord
+  完成交接时：
+  1. 当前申请改为已完成；
+  2. 动物档案改为已领养；
+  3. 结束该动物的其他未完成申请。
+end note
+
+@enduml

@@ -1,0 +1,127 @@
+---
+config:
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    direction TB
+
+    class RescueCaseController {
+        +create(RescueCaseCreateRequest) ResourceRef
+        +createTask(Long, RescueTaskCreateRequest) ResourceRef
+    }
+    class RescueTaskController {
+        +join(Long) StatusResult
+        +start(Long, RescueTaskAction) StatusResult
+        +addProgress(Long, ProgressCreate) ResourceRef
+        +leave(Long, RescueTaskAction) StatusResult
+        +pause(Long, RescueTaskAction) StatusResult
+        +submitResult(Long, RescueTaskAction) StatusResult
+    }
+    class AdminRescueTaskController {
+        +assign(Long, RescueTaskAssignment) StatusResult
+        +resume(Long, RescueTaskAction) StatusResult
+        +reviewResult(Long, RescueTaskReview) StatusResult
+        +cancel(Long, RescueTaskAction) StatusResult
+    }
+
+    class RescueCaseApplicationService {
+        +create(CurrentUser, CreateCaseCommand) Long
+        +createTask(CurrentUser, CreateTaskCommand) Long
+    }
+    class RescueTaskApplicationService {
+        +join(CurrentUser, TaskCommand) StatusResult
+        +start(CurrentUser, TaskCommand) StatusResult
+        +addProgress(CurrentUser, ProgressCommand) Long
+        +leave(CurrentUser, TaskCommand) StatusResult
+        +pause(CurrentUser, TaskCommand) StatusResult
+        +assign(CurrentUser, AssignmentCommand) StatusResult
+        +resume(CurrentUser, TaskCommand) StatusResult
+        +submitResult(CurrentUser, TaskCommand) StatusResult
+        +reviewResult(CurrentUser, ReviewResultCommand) StatusResult
+        +cancel(CurrentUser, TaskCommand) StatusResult
+    }
+
+    class RescueCase {
+        -Long id
+        -Long animalId
+        -Long ownerId
+        -Urgency urgency
+        -RescueCaseStatus status
+        -int version
+        +addTask(RescueTask)
+        +refreshStatus(List~RescueTask~)
+    }
+    note for RescueCase "救助事件聚合"
+
+    class RescueTask {
+        -Long id
+        -Long caseId
+        -Long leaderId
+        -TaskType taskType
+        -Capability requiredCapability
+        -RescueTaskStatus status
+        -int version
+        +join(Long)
+        +start(Long)
+        +leave(Long)
+        +pause(Long, String)
+        +assign(Long)
+        +resume()
+        +submitResult(Long, String)
+        +approveResult(Long, String)
+        +returnForWork(Long, String)
+        +cancel(Long, String)
+    }
+    note for RescueTask "任务状态机和业务不变量"
+
+    class TaskParticipant {
+        -Long id
+        -Long taskId
+        -Long volunteerId
+        -Instant joinedAt
+        -Instant leftAt
+        +leave(Instant)
+        +isActive() boolean
+    }
+    class RescueProgress {
+        -Long id
+        -Long taskId
+        -Long authorId
+        -String content
+        -Instant createdAt
+    }
+    class VolunteerCapabilityPolicy {
+        +canJoin(Long, Capability) boolean
+    }
+    class RescueCaseRepository {
+        <<interface>>
+        +findById(Long) Optional~RescueCase~
+        +save(RescueCase) void
+    }
+    class RescueTaskRepository {
+        <<interface>>
+        +findById(Long) Optional~RescueTask~
+        +save(RescueTask) void
+        +findActiveParticipants(Long) List~TaskParticipant~
+        +appendProgress(RescueProgress) void
+    }
+    class SupportPort {
+        <<interface>>
+        +audit(AuditCommand) void
+        +appendEvent(DomainEvent) void
+    }
+
+    RescueCaseController --> RescueCaseApplicationService : 调用
+    RescueTaskController --> RescueTaskApplicationService : 志愿者动作
+    AdminRescueTaskController --> RescueTaskApplicationService : 管理动作
+    RescueCaseApplicationService --> RescueCaseRepository : 读写事件
+    RescueCaseApplicationService --> RescueTaskRepository : 创建任务
+    RescueTaskApplicationService --> RescueTaskRepository : 状态和进度
+    RescueTaskApplicationService --> VolunteerCapabilityPolicy : 校验能力
+    RescueTaskApplicationService --> SupportPort : 审计和Outbox
+    RescueCaseRepository ..> RescueCase : 持久化
+    RescueTaskRepository ..> RescueTask : 持久化
+    RescueCase "1" *-- "1..*" RescueTask : 包含
+    RescueTask "1" *-- "0..*" TaskParticipant : 参与者
+    RescueTask "1" *-- "0..*" RescueProgress : 进度

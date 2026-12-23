@@ -1,0 +1,68 @@
+%%{init: {"flowchart": {"curve": "stepAfter", "nodeSpacing": 36, "rankSpacing": 56}}}%%
+flowchart TB
+    Users["师生 志愿者 管理员<br/>Chrome / Edge / Mobile Web"]
+    GitHub["GitHub<br/>PR Actions Tag"]
+    Registry["Container Registry<br/>版本化镜像"]
+
+    subgraph Server["课程演示服务器 / Linux + Docker Compose"]
+        subgraph Edge["边缘网络 edge"]
+            Nginx["Nginx :80/:443<br/>HTTPS 静态资源 路由 限流"]
+            Web["Vue 3 静态资源<br/>用户端 + 管理后台"]
+        end
+
+        subgraph App["应用网络 app"]
+            Core["core-api :8080<br/>Spring Boot + Spring Modulith"]
+            Notify["notification-service :8081<br/>通知查询 + 消息消费"]
+        end
+
+        subgraph Infra["基础设施网络 data"]
+            CoreDB[("mysql-core :3306<br/>业务 审计 幂等 Outbox")]
+            NotifyDB[("mysql-notification :3306<br/>通知 消费记录")]
+            Redis[("redis :6379<br/>缓存 限流 会话撤销")]
+            Rabbit[("rabbitmq :5672<br/>领域事件 + DLQ")]
+            MinIO[("minio :9000<br/>私有图片对象")]
+        end
+
+        subgraph Observe["观测网络 observability"]
+            Collector["OTel Collector :4317/:4318"]
+            Prometheus["Prometheus :9090"]
+            Grafana["Grafana :3000"]
+        end
+    end
+
+    Map["地图区域服务"]
+    Mail["邮件 / 消息供应商"]
+
+    Users -->|HTTPS| Nginx
+    Nginx -->|静态文件| Web
+    Nginx -->|/api/v1/**| Core
+    Nginx -->|/api/v1/notifications| Notify
+
+    Core -->|JDBC + Flyway| CoreDB
+    Core -->|RESP| Redis
+    Core -->|S3 API| MinIO
+    Core -->|AMQP 发布| Rabbit
+    Notify -->|AMQP 消费| Rabbit
+    Notify -->|JDBC + Flyway| NotifyDB
+
+    Core -->|HTTPS| Map
+    Notify -->|HTTPS| Mail
+
+    Core -.OTLP.-> Collector
+    Notify -.OTLP.-> Collector
+    Collector --> Prometheus
+    Prometheus --> Grafana
+
+    GitHub -->|CI构建| Registry
+    Registry -->|按Tag部署| Server
+
+    classDef client fill:#e6f4ff,stroke:#1677ff,color:#000
+    classDef app fill:#f6ffed,stroke:#389e0d,color:#000
+    classDef data fill:#fff7e6,stroke:#d46b08,color:#000
+    classDef observe fill:#f9f0ff,stroke:#722ed1,color:#000
+    classDef external fill:#fff1f0,stroke:#cf1322,color:#000
+    class Users,GitHub,Registry client
+    class Nginx,Web,Core,Notify app
+    class CoreDB,NotifyDB,Redis,Rabbit,MinIO data
+    class Collector,Prometheus,Grafana observe
+    class Map,Mail external

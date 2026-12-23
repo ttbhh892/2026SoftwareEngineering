@@ -1,0 +1,96 @@
+---
+config:
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    direction LR
+
+    class OutboxService {
+        +append(DomainEvent) void
+    }
+    note for OutboxService "与核心业务同一事务写事件"
+
+    class NotificationOutbox {
+        -Long id
+        -String eventId
+        -String eventType
+        -int eventVersion
+        -Long recipientId
+        -String payload
+        -OutboxStatus status
+        -int retryCount
+        -Instant publishedAt
+        +markPublished(Instant)
+        +recordFailure(String, Instant)
+    }
+
+    class OutboxPublisher {
+        +publishBatch() int
+        +retryFailed() int
+    }
+    class OutboxRepository {
+        <<interface>>
+        +lockPublishable(int) List~NotificationOutbox~
+        +save(NotificationOutbox) void
+    }
+    class EventPublisher {
+        <<interface>>
+        +publish(EventEnvelope) void
+    }
+
+    class NotificationConsumer {
+        +consume(EventEnvelope) void
+    }
+    class EventEnvelope {
+        +String eventId
+        +String eventType
+        +Instant occurredAt
+        +String traceId
+        +Long recipientId
+        +Map payload
+    }
+    class ConsumedEventRepository {
+        <<interface>>
+        +exists(String) boolean
+        +save(String, Instant) void
+    }
+    class Notification {
+        -Long id
+        -Long recipientId
+        -String eventId
+        -NotificationType type
+        -String content
+        -NotificationStatus status
+        -Instant readAt
+        +markRead(Instant)
+    }
+    class NotificationRepository {
+        <<interface>>
+        +save(Notification) void
+        +findByRecipient(Long, PageQuery) Page~Notification~
+    }
+    class NotificationTemplateService {
+        +render(EventEnvelope) NotificationContent
+    }
+    class MessageChannelGateway {
+        <<interface>>
+        +send(NotificationContent) DeliveryResult
+    }
+    class DeadLetterHandler {
+        +record(EventEnvelope, String) void
+        +requeue(String) void
+    }
+
+    OutboxService --> NotificationOutbox : 创建
+    OutboxPublisher --> OutboxRepository : 锁定和更新
+    OutboxRepository ..> NotificationOutbox : 持久化
+    OutboxPublisher --> EventPublisher : 发布AMQP消息
+    EventPublisher ..> EventEnvelope : 序列化
+    NotificationConsumer --> ConsumedEventRepository : 消费幂等
+    NotificationConsumer --> NotificationTemplateService : 生成内容
+    NotificationConsumer --> NotificationRepository : 保存站内通知
+    NotificationConsumer --> MessageChannelGateway : 可选外部投递
+    NotificationConsumer --> DeadLetterHandler : 超限失败
+    NotificationTemplateService --> Notification : 创建
+    NotificationRepository ..> Notification : 持久化
