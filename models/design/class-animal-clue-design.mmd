@@ -1,0 +1,89 @@
+---
+config:
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    direction TB
+
+    class AnimalClueController {
+        +create(AnimalClueCreateRequest) ResourceRef
+        +list(PageQuery) CluePage
+        +review(Long, ClueReviewRequest) StatusResult
+    }
+    note for AnimalClueController "动物线索HTTP入口"
+
+    class AdminAnimalClueController {
+        +approve(Long, ClueApprovalRequest) StatusResult
+    }
+    note for AdminAnimalClueController "管理员最终批准入口"
+
+    class AnimalClueApplicationService {
+        +create(CurrentUser, CreateClueCommand) Long
+        +review(CurrentUser, ReviewClueCommand) StatusResult
+        +approve(CurrentUser, ApproveClueCommand) StatusResult
+    }
+    note for AnimalClueApplicationService "用例编排 事务 权限 审计"
+
+    class AnimalClue {
+        -Long id
+        -Long reporterId
+        -Long areaId
+        -Long animalId
+        -String appearance
+        -Instant foundAt
+        -ClueStatus status
+        -int version
+        +requestMoreInfo(String)
+        +reject(String)
+        +recommendCreate(String)
+        +recommendLink(Long, String)
+        +approveCreate(Long)
+        +approveLink(Long)
+        +returnForReview(String)
+    }
+    note for AnimalClue "聚合根：线索、核实建议和批准状态"
+
+    class Animal {
+        -Long id
+        -Long areaId
+        -String displayName
+        -Species species
+        -String appearance
+        -AnimalStatus status
+        -int version
+    }
+    note for Animal "正式动物档案"
+
+    class DuplicateCandidateService {
+        +findCandidates(AnimalClue) List~AnimalCandidate~
+    }
+    note for DuplicateCandidateService "按区域 时间 外观生成候选，不自动合并"
+
+    class AnimalClueRepository {
+        <<interface>>
+        +findById(Long) Optional~AnimalClue~
+        +save(AnimalClue) void
+    }
+    class AnimalRepository {
+        <<interface>>
+        +findById(Long) Optional~Animal~
+        +save(Animal) void
+    }
+    class AnimalClueSupportPort {
+        <<interface>>
+        +executeIdempotent(IdempotencyContext, Supplier) Result
+        +record(AuditCommand) void
+        +append(DomainEvent) void
+    }
+    note for AnimalClueSupportPort "幂等 审计 Outbox支撑接口"
+
+    AnimalClueController --> AnimalClueApplicationService : 调用
+    AdminAnimalClueController --> AnimalClueApplicationService : 调用
+    AnimalClueApplicationService --> AnimalClueRepository : 读写线索
+    AnimalClueApplicationService --> AnimalRepository : 创建或关联档案
+    AnimalClueApplicationService --> DuplicateCandidateService : 查询重复候选
+    AnimalClueApplicationService --> AnimalClueSupportPort : 幂等 审计 Outbox
+    AnimalClueRepository ..> AnimalClue : 持久化
+    AnimalRepository ..> Animal : 持久化
+    AnimalClue "0..*" --> "0..1" Animal : 批准后关联

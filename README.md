@@ -6,7 +6,17 @@
 
 ## 当前进度
 
-当前处于课程第14周“项目设计建模讨论（一）”阶段。在需求基线 V2.1 上已形成概要设计、系统架构图、数据库 ER 图、API 契约和架构决策记录；经 PR 人工评审后形成 `DESIGN-BASELINE-V1.0`。
+当前进入课程第15周详细设计阶段。在需求基线 V2.1 和概要设计 V1.0 上，已形成模块与分层设计、数据库详细设计、当前33条核心API的实现映射以及第16周首个可运行版本迭代计划；部署图和关键设计类图将在文字材料评审后补充。
+
+### 第15周文字材料入口
+
+- [详细设计说明书](docs/design/detailed-design.md)
+- [数据库详细设计](docs/design/database-detailed-design.md)
+- [接口实现设计](docs/design/interface-implementation.md)
+- [部署详细设计](docs/design/deployment-design.md)
+- [实现迭代计划](docs/planning/iteration-plan.md)
+- [第15周详细设计评审记录](docs/design/week15-detailed-design-review.md)
+- [第15周部署图与设计类图](models/design/README.md)
 
 ### 第14周材料入口
 
