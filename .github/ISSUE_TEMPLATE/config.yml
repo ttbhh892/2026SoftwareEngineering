@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+    - name: 需求与设计材料
+      url: https://github.com/ttbhh892/2026SoftwareEngineering/tree/main/docs
+      about: 创建实现Issue前先核对需求、设计和API契约。

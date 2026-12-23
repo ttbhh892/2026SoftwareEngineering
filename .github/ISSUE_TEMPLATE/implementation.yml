@@ -1,0 +1,67 @@
+name: 实现任务
+description: 用于技术框架、业务功能、测试和基础设施任务
+title: "[模块] 简短任务名称"
+labels: []
+body:
+    - type: textarea
+      id: goal
+      attributes:
+          label: 目标
+          description: 说明用户价值或工程目标。
+      validations:
+          required: true
+    - type: textarea
+      id: requirement
+      attributes:
+          label: 对应需求与API
+          description: 填写FR、UC和OpenAPI路径；没有API时说明原因。
+      validations:
+          required: true
+    - type: textarea
+      id: scope
+      attributes:
+          label: 工作范围
+          description: 列出需要创建或修改的模块、文件和数据。
+      validations:
+          required: true
+    - type: textarea
+      id: excluded
+      attributes:
+          label: 不包含的内容
+          description: 明确本Issue不会处理的功能，防止范围扩张。
+    - type: textarea
+      id: independent
+      attributes:
+          label: 可以独立开始的内容
+          description: 写明无需等待其他成员即可完成的部分。
+      validations:
+          required: true
+    - type: textarea
+      id: temporary
+      attributes:
+          label: 可使用的临时实现
+          description: 例如Mock API、Fake Repository、Fake CurrentUser或内存Outbox。
+    - type: textarea
+      id: acceptance
+      attributes:
+          label: 验收标准
+          description: 使用可检查的清单描述完成条件。
+      validations:
+          required: true
+    - type: textarea
+      id: tests
+      attributes:
+          label: 测试要求
+          description: 至少包含一个正常路径和一个异常路径。
+      validations:
+          required: true
+    - type: textarea
+      id: dependencies
+      attributes:
+          label: 最终联调依赖
+          description: 只填写最终集成所需的Issue，不把可Mock的工作设为阻塞。
+    - type: input
+      id: reviewer
+      attributes:
+          label: 建议验收人
+          placeholder: GitHub用户名
