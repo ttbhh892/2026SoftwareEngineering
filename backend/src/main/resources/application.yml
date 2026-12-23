@@ -1,0 +1,44 @@
+spring:
+    application:
+        name: campus-animal-core
+    datasource:
+        url: ${CORE_DB_URL:jdbc:mysql://localhost:3306/campus_animal?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC}
+        username: ${CORE_DB_USER:campus_app}
+        password: ${CORE_DB_PASSWORD:change-me-core}
+    flyway:
+        enabled: true
+        locations: classpath:db/migration
+    data:
+        redis:
+            host: ${REDIS_HOST:localhost}
+            port: ${REDIS_PORT:6379}
+            password: ${REDIS_PASSWORD:change-me-redis}
+    rabbitmq:
+        host: ${RABBITMQ_HOST:localhost}
+        port: ${RABBITMQ_PORT:5672}
+        username: ${RABBITMQ_USER:campus-rabbit}
+        password: ${RABBITMQ_PASSWORD:change-me-rabbit}
+
+server:
+    port: ${CORE_SERVER_PORT:8080}
+    shutdown: graceful
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,info
+    endpoint:
+        health:
+            probes:
+                enabled: true
+            show-details: never
+
+mybatis-plus:
+    configuration:
+        map-underscore-to-camel-case: true
+
+info:
+    application:
+        name: ${spring.application.name}
+        version: "@project.version@"

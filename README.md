@@ -66,6 +66,18 @@
 
 核心业务采用 Vue 3、Spring Boot 3、Spring Security、Spring Modulith、MySQL 和 Flyway，以模块化单体保证领域边界与本地事务；Redis 用于可重建缓存和接口限流，MinIO 保存图片。核心闭环稳定后，通过事务 Outbox、RabbitMQ 和独立通知服务实现异步通知、幂等消费、重试与死信处理。项目使用 Testcontainers、Docker Compose、GitHub Actions 和 OpenTelemetry 完成集成测试、持续集成、一键启动和跨服务观测。
 
+### 开发环境快速开始
+
+当前技术骨架采用 Vue 3 前端、Spring Boot 模块化单体核心服务，并预留独立通知微服务。MySQL、Redis、MinIO 和 RabbitMQ 通过 Docker Compose 统一管理，各业务成员可以在模块边界内并行开发。
+
+```powershell
+Copy-Item .env.example .env
+.\scripts\dev.ps1 -Profile core
+.\mvnw.cmd --batch-mode verify
+```
+
+完整目录说明、启动方式和协作约束见[技术框架 Bootstrap 说明](docs/development/bootstrap.md)。
+
 ## 隐私与安全说明
 
 为防止动物受到伤害，平台原则上不公开动物的精确实时位置，只展示经过模糊处理的活动区域；用户的联系方式等个人信息也不直接公开。涉及受伤动物、领养人信息和敏感救助记录的内容应经过审核，并根据用户角色控制访问权限。
