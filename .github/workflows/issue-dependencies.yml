@@ -1,0 +1,42 @@
+name: Issue dependencies
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
+  pull_request_target:
+    types: [closed]
+  push:
+    branches: [main]
+    paths:
+      - .github/issue-plan.json
+      - .github/scripts/sync-issue-state.cjs
+      - .github/workflows/issue-dependencies.yml
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: issue-dependency-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # On pull_request_target never check out or execute the PR head.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Synchronize issue names and dependency labels
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const plan = require('./.github/issue-plan.json');
+            const { sync } = require('./.github/scripts/sync-issue-state.cjs');
+            await sync({ github, context, core, plan });
