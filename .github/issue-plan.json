@@ -1,0 +1,667 @@
+{
+  "schemaVersion": 1,
+  "repository": "ttbhh892/2026SoftwareEngineering",
+  "issues": [
+    {
+      "number": 14,
+      "code": "UC00-01",
+      "title": "[UC00-01] 成员A任务总包：账号、公共能力与喂养",
+      "kind": "tracking",
+      "owner": "A",
+      "phase": "tracking",
+      "dependsOn": [
+        18,
+        19,
+        20,
+        31,
+        34,
+        37,
+        38,
+        44,
+        45,
+        59
+      ]
+    },
+    {
+      "number": 15,
+      "code": "UC00-02",
+      "title": "[UC00-02] 成员B任务总包：动物档案与救助",
+      "kind": "tracking",
+      "owner": "B",
+      "phase": "tracking",
+      "dependsOn": [
+        21,
+        22,
+        23,
+        32,
+        33,
+        35,
+        36,
+        39,
+        40,
+        41,
+        42,
+        43
+      ]
+    },
+    {
+      "number": 16,
+      "code": "UC00-03",
+      "title": "[UC00-03] 成员C任务总包：首版前端与社区",
+      "kind": "tracking",
+      "owner": "C",
+      "phase": "tracking",
+      "dependsOn": [
+        24,
+        25,
+        26,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56
+      ]
+    },
+    {
+      "number": 17,
+      "code": "UC00-04",
+      "title": "[UC00-04] 成员D任务总包：测试部署、媒体、领养与通知",
+      "kind": "tracking",
+      "owner": "D",
+      "phase": "tracking",
+      "dependsOn": [
+        27,
+        28,
+        29,
+        46,
+        47,
+        48,
+        49,
+        50,
+        57,
+        58
+      ]
+    },
+    {
+      "number": 18,
+      "code": "UC01-02",
+      "title": "[UC01-02] 注册登录与身份适配",
+      "kind": "task",
+      "owner": "A",
+      "phase": "MVP",
+      "dependsOn": []
+    },
+    {
+      "number": 19,
+      "code": "UC02-01",
+      "title": "[UC02-01] 志愿者资格申请、审核与角色生效",
+      "kind": "task",
+      "owner": "A",
+      "phase": "MVP",
+      "dependsOn": [
+        18
+      ]
+    },
+    {
+      "number": 20,
+      "code": "UC00-05",
+      "title": "[UC00-05] 幂等、审计与Outbox数据库适配",
+      "kind": "task",
+      "owner": "A",
+      "phase": "MVP",
+      "dependsOn": []
+    },
+    {
+      "number": 21,
+      "code": "UC18-01",
+      "title": "[UC18-01] 动物领域、数据迁移与公开查询",
+      "kind": "task",
+      "owner": "B",
+      "phase": "MVP",
+      "dependsOn": []
+    },
+    {
+      "number": 22,
+      "code": "UC03-01",
+      "title": "[UC03-01] 线索创建、查询与核实建议",
+      "kind": "task",
+      "owner": "B",
+      "phase": "MVP",
+      "dependsOn": [
+        21,
+        18,
+        20,
+        28
+      ]
+    },
+    {
+      "number": 23,
+      "code": "UC03-02",
+      "title": "[UC03-02] 管理员批准、建档与事务一致性",
+      "kind": "task",
+      "owner": "B",
+      "phase": "MVP",
+      "dependsOn": [
+        21,
+        22,
+        18,
+        20
+      ]
+    },
+    {
+      "number": 24,
+      "code": "UC01-03",
+      "title": "[UC01-03] 前端契约类型、Mock与登录注册",
+      "kind": "task",
+      "owner": "C",
+      "phase": "MVP",
+      "dependsOn": [
+        18
+      ]
+    },
+    {
+      "number": 25,
+      "code": "UC03-03",
+      "title": "[UC03-03] 公开动物页、线索提交与本人查询",
+      "kind": "task",
+      "owner": "C",
+      "phase": "MVP",
+      "dependsOn": [
+        24,
+        18,
+        21,
+        22,
+        28
+      ]
+    },
+    {
+      "number": 26,
+      "code": "UC02-02",
+      "title": "[UC02-02] 资格审核、线索核实与最终批准页面",
+      "kind": "task",
+      "owner": "C",
+      "phase": "MVP",
+      "dependsOn": [
+        24,
+        18,
+        19,
+        22,
+        23
+      ]
+    },
+    {
+      "number": 27,
+      "code": "UC00-06",
+      "title": "[UC00-06] CI、Docker与真实MySQL测试底座",
+      "kind": "task",
+      "owner": "D",
+      "phase": "MVP",
+      "dependsOn": []
+    },
+    {
+      "number": 28,
+      "code": "UC00-07",
+      "title": "[UC00-07] 图片与区域公共接口：MinIO上传及隐私过滤",
+      "kind": "task",
+      "owner": "D",
+      "phase": "MVP",
+      "dependsOn": [
+        18,
+        21,
+        27
+      ]
+    },
+    {
+      "number": 29,
+      "code": "UC00-08",
+      "title": "[UC00-08] 真实闭环集成验收与发布证据",
+      "kind": "task",
+      "owner": "D",
+      "phase": "MVP",
+      "dependsOn": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ]
+    },
+    {
+      "number": 30,
+      "code": "UC00-09",
+      "title": "[UC00-09] 全量用例、四人分工与任务依赖总表",
+      "kind": "tracking",
+      "owner": "team",
+      "phase": "tracking",
+      "dependsOn": [
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "number": 31,
+      "code": "UC02-03",
+      "title": "[UC02-03] 志愿者补充材料、能力维护与申请历史",
+      "kind": "task",
+      "owner": "A",
+      "phase": "迭代1补全",
+      "dependsOn": [
+        18,
+        19,
+        26,
+        28
+      ]
+    },
+    {
+      "number": 32,
+      "code": "UC03-04",
+      "title": "[UC03-04] 线索领取、补充重提、超期及完整审核历史",
+      "kind": "task",
+      "owner": "B",
+      "phase": "迭代1补全",
+      "dependsOn": [
+        21,
+        22,
+        23,
+        25,
+        26,
+        28
+      ]
+    },
+    {
+      "number": 33,
+      "code": "UC18-02",
+      "title": "[UC18-02] 动物观察历史、健康绝育记录与完整状态查询",
+      "kind": "task",
+      "owner": "B",
+      "phase": "迭代1补全",
+      "dependsOn": [
+        18,
+        20,
+        21,
+        25,
+        28
+      ]
+    },
+    {
+      "number": 34,
+      "code": "UC10-01",
+      "title": "[UC10-01] 管理员禁用恢复账号与立即撤销有效会话",
+      "kind": "task",
+      "owner": "A",
+      "phase": "迭代1补全",
+      "dependsOn": [
+        18,
+        20
+      ]
+    },
+    {
+      "number": 35,
+      "code": "UC11-01",
+      "title": "[UC11-01] 重复候选识别与管理员档案合并",
+      "kind": "task",
+      "owner": "B",
+      "phase": "迭代1补全",
+      "dependsOn": [
+        20,
+        21,
+        23,
+        32,
+        33
+      ]
+    },
+    {
+      "number": 36,
+      "code": "UC19-01",
+      "title": "[UC19-01] 错误合并恢复与关联数据冲突处理",
+      "kind": "task",
+      "owner": "B",
+      "phase": "迭代1补全",
+      "dependsOn": [
+        35,
+        20
+      ]
+    },
+    {
+      "number": 37,
+      "code": "UC04-01",
+      "title": "[UC04-01] 单次周期喂养计划、时间冲突与食物禁忌",
+      "kind": "task",
+      "owner": "A",
+      "phase": "迭代3",
+      "dependsOn": [
+        18,
+        19,
+        20,
+        21
+      ]
+    },
+    {
+      "number": 38,
+      "code": "UC05-01",
+      "title": "[UC05-01] 喂养实际执行、照片与多次记录",
+      "kind": "task",
+      "owner": "A",
+      "phase": "迭代3",
+      "dependsOn": [
+        37,
+        28,
+        20
+      ]
+    },
+    {
+      "number": 39,
+      "code": "UC06-01",
+      "title": "[UC06-01] 救助线索、现场核实与紧急程度评估建事件",
+      "kind": "task",
+      "owner": "B",
+      "phase": "迭代2",
+      "dependsOn": [
+        18,
+        19,
+        20,
+        21,
+        28
+      ]
+    },
+    {
+      "number": 40,
+      "code": "UC07-01",
+      "title": "[UC07-01] 救助子任务拆分、认领及多人加入退出",
+      "kind": "task",
+      "owner": "B",
+      "phase": "迭代2",
+      "dependsOn": [
+        39,
+        19,
+        20
+      ]
+    },
+    {
+      "number": 41,
+      "code": "UC07-02",
+      "title": "[UC07-02] 救助进度、暂停恢复、结果验收与取消",
+      "kind": "task",
+      "owner": "B",
+      "phase": "迭代2",
+      "dependsOn": [
+        40,
+        20,
+        28
+      ]
+    },
+    {
+      "number": 42,
+      "code": "UC12-01",
+      "title": "[UC12-01] 医疗康复、临时安置及救助事件重开",
+      "kind": "task",
+      "owner": "B",
+      "phase": "迭代2",
+      "dependsOn": [
+        39,
+        41,
+        28,
+        20
+      ]
+    },
+    {
+      "number": 43,
+      "code": "UC20-01",
+      "title": "[UC20-01] 救助车辆物资申请、管理员审批与使用记录",
+      "kind": "task",
+      "owner": "B",
+      "phase": "迭代2",
+      "dependsOn": [
+        39,
+        20
+      ]
+    },
+    {
+      "number": 44,
+      "code": "UC21-01",
+      "title": "[UC21-01] 喂养请假、代班申请与确认",
+      "kind": "task",
+      "owner": "A",
+      "phase": "迭代3",
+      "dependsOn": [
+        37,
+        19,
+        20
+      ]
+    },
+    {
+      "number": 45,
+      "code": "UC22-01",
+      "title": "[UC22-01] 喂养错过检测、连续失联及健康异常转观察救助",
+      "kind": "task",
+      "owner": "A",
+      "phase": "迭代3",
+      "dependsOn": [
+        37,
+        38,
+        33,
+        39,
+        20
+      ]
+    },
+    {
+      "number": 46,
+      "code": "UC08-01",
+      "title": "[UC08-01] 领养发布、申请、补充材料与审核沟通核验",
+      "kind": "task",
+      "owner": "D",
+      "phase": "迭代3",
+      "dependsOn": [
+        18,
+        19,
+        20,
+        21,
+        28
+      ]
+    },
+    {
+      "number": 47,
+      "code": "UC09-01",
+      "title": "[UC09-01] 领养交接、试养建立与其他申请关闭",
+      "kind": "task",
+      "owner": "D",
+      "phase": "迭代3",
+      "dependsOn": [
+        46,
+        20,
+        33
+      ]
+    },
+    {
+      "number": 48,
+      "code": "UC13-01",
+      "title": "[UC13-01] 试养问题记录、正式领养、延长与终止",
+      "kind": "task",
+      "owner": "D",
+      "phase": "迭代3",
+      "dependsOn": [
+        47,
+        20
+      ]
+    },
+    {
+      "number": 49,
+      "code": "UC13-02",
+      "title": "[UC13-02] 周期回访、领养近况及志愿者协助申请",
+      "kind": "task",
+      "owner": "D",
+      "phase": "迭代3",
+      "dependsOn": [
+        48,
+        19,
+        28,
+        20
+      ]
+    },
+    {
+      "number": 50,
+      "code": "UC23-01",
+      "title": "[UC23-01] 试养终止或正式退养、交还与重新安置",
+      "kind": "task",
+      "owner": "D",
+      "phase": "迭代3",
+      "dependsOn": [
+        48,
+        49,
+        42,
+        20
+      ]
+    },
+    {
+      "number": 51,
+      "code": "UC14-01",
+      "title": "[UC14-01] 社区动态发布、关联对象、列表筛选与本人编辑删除",
+      "kind": "task",
+      "owner": "C",
+      "phase": "迭代3",
+      "dependsOn": [
+        18,
+        20,
+        21,
+        28
+      ]
+    },
+    {
+      "number": 52,
+      "code": "UC24-01",
+      "title": "[UC24-01] 社区与日记可见范围及所有读取入口授权",
+      "kind": "task",
+      "owner": "C",
+      "phase": "迭代3",
+      "dependsOn": [
+        51,
+        18,
+        19
+      ]
+    },
+    {
+      "number": 53,
+      "code": "UC15-01",
+      "title": "[UC15-01] 有效领养者日记、领养关系校验与历史可见性",
+      "kind": "task",
+      "owner": "C",
+      "phase": "迭代3",
+      "dependsOn": [
+        51,
+        52,
+        48,
+        28
+      ]
+    },
+    {
+      "number": 54,
+      "code": "UC16-01",
+      "title": "[UC16-01] 评论、点赞取消、收藏与动物关注",
+      "kind": "task",
+      "owner": "C",
+      "phase": "迭代3",
+      "dependsOn": [
+        51,
+        52,
+        21,
+        20
+      ]
+    },
+    {
+      "number": 55,
+      "code": "UC17-01",
+      "title": "[UC17-01] 举报、风险暂时隐藏与人工内容处置",
+      "kind": "task",
+      "owner": "C",
+      "phase": "迭代3",
+      "dependsOn": [
+        51,
+        54,
+        52,
+        20
+      ]
+    },
+    {
+      "number": 56,
+      "code": "UC25-01",
+      "title": "[UC25-01] 用户警告、禁言与发布限制及到期解除",
+      "kind": "task",
+      "owner": "C",
+      "phase": "迭代3",
+      "dependsOn": [
+        55,
+        54,
+        18,
+        20
+      ]
+    },
+    {
+      "number": 57,
+      "code": "UC26-01",
+      "title": "[UC26-01] Outbox发布、通知幂等消费、站内收件箱与失败重试",
+      "kind": "task",
+      "owner": "D",
+      "phase": "迭代4",
+      "dependsOn": [
+        18,
+        20,
+        27,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        38,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        55,
+        56
+      ]
+    },
+    {
+      "number": 58,
+      "code": "UC26-02",
+      "title": "[UC26-02] 用户通知订阅、外部邮件推送及跨服务观测",
+      "kind": "task",
+      "owner": "D",
+      "phase": "迭代4",
+      "dependsOn": [
+        57,
+        18
+      ]
+    },
+    {
+      "number": 59,
+      "code": "UC01-01",
+      "title": "[UC01-01] 个人资料编辑、头像与私密联系方式",
+      "kind": "task",
+      "owner": "A",
+      "phase": "迭代1补全",
+      "dependsOn": [
+        18,
+        28,
+        20
+      ]
+    }
+  ]
+}

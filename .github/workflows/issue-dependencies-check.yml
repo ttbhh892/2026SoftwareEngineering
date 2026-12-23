@@ -1,0 +1,27 @@
+name: Issue automation checks
+
+on:
+  pull_request:
+    paths:
+      - .github/issue-plan.json
+      - .github/scripts/**
+      - .github/workflows/issue-dependencies*.yml
+  push:
+    branches: [main]
+    paths:
+      - .github/issue-plan.json
+      - .github/scripts/**
+      - .github/workflows/issue-dependencies*.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node --test .github/scripts/sync-issue-state.test.cjs
