@@ -56,7 +56,7 @@ jobs:
               run: |
                   set -o pipefail
                   for attempt in 1 2 3; do
-                      if docker compose -f deploy/compose.yaml --profile apps build 2>&1 | tee build.log; then
+                      if docker compose -f deploy/compose.yaml --profile full build 2>&1 | tee build.log; then
                           exit 0
                       fi
                       if ! grep -q 'status code: 429' build.log || [ "$attempt" -eq 3 ]; then
@@ -71,9 +71,11 @@ jobs:
                   curl --fail --silent --show-error --retry 10 --retry-delay 2 http://127.0.0.1:8088/ > /dev/null
                   status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8088/api/v1/animals)
                   test "$status" -ge 200 && test "$status" -lt 500
+            - name: Start full profile and wait for health checks
+              run: docker compose -f deploy/compose.yaml --profile full up -d --wait --no-build
             - name: Print container logs on failure
               if: failure()
-              run: docker compose -f deploy/compose.yaml --profile apps logs --no-color --tail=100
+              run: docker compose -f deploy/compose.yaml --profile full logs --no-color --tail=100
             - name: Stop MVP containers
               if: always()
-              run: docker compose -f deploy/compose.yaml --profile apps down
+              run: docker compose -f deploy/compose.yaml --profile full down
