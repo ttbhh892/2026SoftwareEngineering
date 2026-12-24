@@ -38,6 +38,19 @@ public class GlobalExceptionHandler {
                 "INVALID_REQUEST", exception.getMessage(), requestId(request), List.of()));
     }
 
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    ResponseEntity<ErrorResponse> missing(HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(
+                "NOT_FOUND", "资源不存在", requestId(request), List.of()));
+    }
+
+    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    ResponseEntity<ErrorResponse> malformed(HttpServletRequest request) {
+        return ResponseEntity.badRequest().body(new ErrorResponse(
+                "INVALID_REQUEST", "请求格式错误", requestId(request), List.of()));
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ErrorResponse(
