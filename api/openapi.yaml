@@ -7,7 +7,9 @@ servers:
   - url: /api/v1
 tags:
   - name: Auth
+    description: 账号和会话
   - name: Volunteer
+    description: 志愿者资格申请与审核
   - name: Animal
   - name: Feeding
   - name: Rescue
@@ -18,6 +20,7 @@ tags:
 paths:
   /auth/register:
     post:
+      operationId: registerUser
       tags: [Auth]
       summary: 注册用户
       security: []
@@ -29,6 +32,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
   /auth/login:
     post:
+      operationId: loginUser
       tags: [Auth]
       summary: 登录并获取令牌
       security: []
@@ -40,8 +44,90 @@ paths:
       responses:
         '200': {description: 登录成功, content: {application/json: {schema: {$ref: '#/components/schemas/TokenResponse'}}}}
         '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {description: 登录过于频繁}
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      tags: [Auth]
+      summary: 轮换令牌并撤销原会话
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: {type: string, maxLength: 128, writeOnly: true}
+      responses:
+        '200': {description: 新令牌, content: {application/json: {schema: {$ref: '#/components/schemas/TokenResponse'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [Auth]
+      summary: 撤销当前访问令牌和刷新令牌
+      responses:
+        '204': {description: 已退出}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /auth/me:
+    get:
+      operationId: getMyIdentity
+      tags: [Auth]
+      summary: 查询当前账号与即时角色
+      responses:
+        '200':
+          description: 登录身份
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, roles]
+                properties:
+                  userId: {type: integer, format: int64}
+                  roles: {type: array, items: {type: string, enum: [USER, VOLUNTEER, MODERATOR, ADMIN]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /volunteer-applications/me:
+    get:
+      operationId: getMyVolunteerApplication
+      tags: [Volunteer]
+      summary: 查询本人最近一次申请
+      responses:
+        '200':
+          description: 尚未申请时返回空数组
+          content:
+            application/json:
+              schema: {type: array, maxItems: 1, items: {$ref: '#/components/schemas/VolunteerApplication'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /admin/volunteer-applications:
+    get:
+      operationId: listPendingVolunteerApplications
+      tags: [Volunteer]
+      summary: 管理员分页查询待审核的志愿者申请
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Size'}
+        - {$ref: '#/components/parameters/Sort'}
+      responses:
+        '200':
+          description: 待审核申请
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, size, total]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/VolunteerApplication'}}
+                  page: {type: integer}
+                  size: {type: integer}
+                  total: {type: integer, format: int64}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /volunteer-applications:
     post:
+      operationId: applyForVolunteer
       tags: [Volunteer]
       summary: 提交志愿者申请
       requestBody:
@@ -50,19 +136,32 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/VolunteerApplicationCreate'}
       responses:
-        '201': {description: 已提交, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '201': {description: 已提交, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
         '422': {$ref: '#/components/responses/Unprocessable'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
   /admin/volunteer-applications/{id}/review:
     post:
+      operationId: reviewVolunteerApplication
       tags: [Volunteer]
       summary: 审核志愿者申请
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody:
-        $ref: '#/components/requestBodies/ReviewDecision'
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ReviewDecision'}
+                - type: object
+                  properties:
+                    decision: {type: string, enum: [APPROVE, REJECT]}
       responses:
         '200': {description: 审核完成, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
   /animal-clues:
     post:
       tags: [Animal]
@@ -515,6 +614,15 @@ components:
         username: {type: string}
         nickname: {type: string}
         status: {type: string, enum: [ACTIVE, DISABLED]}
+    VolunteerApplication:
+      allOf:
+        - {$ref: '#/components/schemas/VolunteerApplicationCreate'}
+        - {$ref: '#/components/schemas/StatusResult'}
+        - type: object
+          required: [applicantId]
+          properties:
+            applicantId: {type: integer, format: int64}
+            reviewReason: {type: string, nullable: true}
     VolunteerApplicationCreate:
       type: object
       required: [capabilities, reason]

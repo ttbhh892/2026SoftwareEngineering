@@ -94,6 +94,7 @@ services:
             dockerfile: backend/Dockerfile
         profiles: [apps, full]
         environment:
+            JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-}
             CORE_DB_URL: jdbc:mysql://mysql-core:3306/${CORE_DB_NAME:-campus_animal}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
             CORE_DB_USER: ${CORE_DB_USER:-campus_app}
             CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:-change-me-core}

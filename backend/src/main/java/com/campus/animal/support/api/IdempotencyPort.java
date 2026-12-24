@@ -12,6 +12,12 @@ public interface IdempotencyPort {
             String endpoint,
             String key,
             String requestDigest,
-            Duration retention) {
+            Duration retention,
+            Class<?> responseType,
+            int responseStatus) {
+        public IdempotencyContext(long userId, String endpoint, String key, String requestDigest,
+                Duration retention) {
+            this(userId, endpoint, key, requestDigest, retention, Object.class, 200);
+        }
     }
 }
