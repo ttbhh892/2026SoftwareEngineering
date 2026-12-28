@@ -43,7 +43,8 @@ class MemberAIntegrationTests {
             """;
 
     private JsonNode send(String path, String body, String token, int expected) throws Exception {
-        var request = post(path).contentType("application/json").content(body);
+        var request = post(path).contentType("application/json").content(body)
+                .with(req -> { req.setRemoteAddr("test-" + body.hashCode()); return req; });
         if (token != null) request.header("Authorization", "Bearer " + token);
         var response = mvc.perform(request).andExpect(status().is(expected)).andReturn().getResponse();
         return json.readTree(response.getContentAsByteArray());
@@ -239,6 +240,119 @@ class MemberAIntegrationTests {
                 .isEqualTo("PENDING");
         assertThat(db.queryForObject("SELECT count(*) FROM audit_logs WHERE target_id=? AND action='APPROVE'",
                 Integer.class, id)).isZero();
+    }
+
+    private static final String USERS = "/api/v1/admin/users";
+    private static final String CHANGE = """
+            {"reason":"account review","version":0}
+            """;
+
+    @Test
+    void disableRevokesEverySessionAndRestoreRequiresLogin() throws Exception {
+        String name = UUID.randomUUID().toString();
+        String body = credentials(name);
+        long id = send(AUTH + "register", body, null, 201).get("id").asLong();
+        String path = USERS + "/" + id;
+        var first = send(AUTH + "login", body, null, 200);
+        String user = first.get("accessToken").asText();
+        String second = send(AUTH + "login", body, null, 200).get("accessToken").asText();
+        String refresh = json.writeValueAsString(Map.of("refreshToken", first.get("refreshToken")));
+        String admin = account(true);
+        mvc.perform(get(USERS).header("Authorization", "Bearer " + user)).andExpect(status().isForbidden());
+        send(path + "/disable", CHANGE, user, 403);
+        send(path + "/disable", CHANGE.replace("account review"," "), admin, 400);
+        concurrentPosts(path + "/disable", CHANGE, admin, 200);
+        assertThat(access.getAccess(id).active()).isFalse();
+        send(AUTH + "login", body, null, 401);
+        send(AUTH + "refresh", refresh, null, 401);
+        send(APPLY, FORM, user, 401);
+        mvc.perform(get(USERS).param("keyword", name).param("status","DISABLED")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].version").value(1))
+                .andExpect(jsonPath("$.items[0].passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.items[0].contactCiphertext").doesNotExist());
+        send(path + "/restore", CHANGE, admin, 409);
+        send(path + "/restore", CHANGE.replace(":0",":1"), admin, 200);
+        send(APPLY, FORM, user, 401);
+        send(APPLY, FORM, second, 401);
+        send(AUTH + "refresh", refresh, null, 401);
+        String fresh = send(AUTH + "login", body, null, 200).get("accessToken").asText();
+        mvc.perform(get(path + "/history").header("Authorization","Bearer " + fresh))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path + "/history").header("Authorization","Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[0].action").value("RESTORE"))
+                .andExpect(jsonPath("$.items[1].reason").value("account review"));
+        assertThat(db.queryForObject("SELECT count(*) FROM notification_outbox WHERE recipient_id=?",
+                Integer.class, id)).isEqualTo(2);
+    }
+
+    @Test
+    void administratorCannotDisableSelfAndRollbackKeepsSession() throws Exception {
+        String admin = account(true);
+        long me = identity(admin);
+        send(USERS + "/" + me + "/disable", CHANGE, admin, 409);
+        String user = account(false);
+        long id = identity(user);
+        tx.executeWithoutResult(status -> {
+            try {
+                send(USERS + "/" + id + "/disable", CHANGE, admin, 200);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            assertThat(access.getAccess(id).active()).isFalse();
+            status.setRollbackOnly();
+        });
+        assertThat(identity(user)).isEqualTo(id);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE target_id=?", Integer.class, id)).isZero();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM notification_outbox WHERE recipient_id=?",
+                Integer.class, id)).isZero();
+    }
+
+    @Test
+    void concurrentAdministratorsCannotDisableEachOther() throws Exception {
+        String first = account(true);
+        String second = account(true);
+        long a = identity(first);
+        long b = identity(second);
+        var barrier = new CyclicBarrier(2);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var left = pool.submit(() -> disableAfterBarrier(first, b, barrier));
+            var right = pool.submit(() -> disableAfterBarrier(second, a, barrier));
+            assertThat(List.of(left.get(10, TimeUnit.SECONDS), right.get(10, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(200, 401);
+            assertThat(db.queryForObject("SELECT count(*) FROM users WHERE id IN (?,?) AND status='ACTIVE'",
+                    Integer.class, a, b)).isOne();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private int disableAfterBarrier(String token, long id, CyclicBarrier barrier) throws Exception {
+        barrier.await(5, TimeUnit.SECONDS);
+        return mvc.perform(post(USERS + "/" + id + "/disable").header("Authorization", "Bearer " + token)
+                .contentType("application/json").content(CHANGE)).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void moderatorHasNoAccountPowersAndBadQueriesFail() throws Exception {
+        String moderator = account(false);
+        long id = identity(moderator);
+        db.update("INSERT INTO user_roles(user_id,role_id) VALUES(?,3)", id);
+        String admin = account(true);
+        send(USERS + "/" + identity(admin) + "/disable", CHANGE, moderator, 403);
+        send(USERS + "/0/disable", CHANGE, admin, 404);
+        mvc.perform(get(USERS).param("status","OTHER").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(USERS).param("size","101").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest());
+    }
+
+    private long identity(String token) throws Exception {
+        return json.readTree(mvc.perform(get(AUTH + "me").header("Authorization","Bearer " + token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()).get("userId").asLong();
     }
 
     private void concurrentPosts(String path, String body, String token, int success) throws Exception {

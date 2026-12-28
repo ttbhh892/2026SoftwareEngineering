@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
+import org.springframework.security.core.Authentication;
 import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -23,10 +24,12 @@ public class VolunteerController {
     private final IdentityMapper identities;
     private final ObjectMapper json;
     private final AuditPort audit;
+    private final AccountLocks locks;
     private final OutboxPort outbox;
 
     VolunteerController(JdbcTemplate db, IdentityMapper identities, ObjectMapper json,
-            AuditPort audit, OutboxPort outbox) {
+            AuditPort audit, OutboxPort outbox, AccountLocks locks) {
+        this.locks = locks;
         this.db = db;
         this.identities = identities;
         this.json = json;
@@ -45,13 +48,14 @@ public class VolunteerController {
     @PostMapping("/volunteer-applications")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public Result apply(@AuthenticationPrincipal CurrentUser user, @Valid @RequestBody Apply data,
+    public Result apply(Authentication authentication, @Valid @RequestBody Apply data,
             @RequestAttribute String requestId) throws JsonProcessingException {
         if (!TAGS.containsAll(data.capabilities) || new HashSet<>(data.capabilities).size() != data.capabilities.size()) {
             throw new BusinessException("INVALID_CAPABILITY", "能力标签无效或重复", HttpStatus.UNPROCESSABLE_ENTITY);
         }
         // Serialize concurrent submissions by the same applicant even when there is no prior application.
-        db.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE", Long.class, user.userId());
+        var actor = (CurrentUser) authentication.getPrincipal();
+        var user = locks.check(authentication, actor.userId(), false);
         if (user.hasRole("VOLUNTEER") || !db.queryForList("""
                 SELECT id FROM volunteer_applications WHERE applicant_id=? AND status IN ('PENDING','APPROVED')
                 """, Long.class, user.userId()).isEmpty()) {
@@ -97,8 +101,10 @@ public class VolunteerController {
 
     @PostMapping("/admin/volunteer-applications/{id}/review")
     @Transactional
-    public Result review(@PathVariable long id, @AuthenticationPrincipal CurrentUser admin,
+    public Result review(@PathVariable long id, Authentication authentication,
             @Valid @RequestBody Review review, @RequestAttribute String requestId) {
+        var actor = (CurrentUser) authentication.getPrincipal();
+        var admin = locks.check(authentication, actor.userId(), true);
         String status = switch (review.decision) {
             case "APPROVE" -> "APPROVED";
             case "REJECT" -> "REJECTED";
