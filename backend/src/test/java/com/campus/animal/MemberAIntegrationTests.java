@@ -29,6 +29,7 @@ class MemberAIntegrationTests {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate db;
+    @Autowired com.campus.animal.auth.api.UserAccessPort access;
     @Autowired AuditPort audit;
     @Autowired OutboxPort outbox;
     @Autowired IdempotencyPort keys;
@@ -109,7 +110,11 @@ class MemberAIntegrationTests {
         String path = ADMIN + "/" + id + "/review";
         assertThat(send(path, approve, user, 403).get("requestId").asText()).isNotEmpty();
         send(path, approve.replace(":0", ":1"), admin, 409);
+        long applicant = db.queryForObject("SELECT applicant_id FROM volunteer_applications WHERE id=?", Long.class, id);
+        assertThat(access.hasCapability(applicant, "FEEDING")).isFalse();
         send(path, approve, admin, 200);
+        assertThat(access.hasCapability(applicant, "FEEDING")).isTrue();
+        assertThat(access.hasCapability(applicant, "TRANSPORT")).isFalse();
         send(path, approve, admin, 409);
         mvc.perform(get(AUTH + "me").header("Authorization","Bearer " + user))
                 .andExpect(jsonPath("$.roles").value(org.hamcrest.Matchers.hasItem("VOLUNTEER")));
@@ -218,6 +223,22 @@ class MemberAIntegrationTests {
                 SELECT count(*) FROM notification_outbox
                 WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.applicationId'))=?
                 """, Integer.class, Long.toString(id))).isOne();
+    }
+
+    @Test
+    void rejectsOversizedPasswordsAndSelfReview() throws Exception {
+        String body = credentials(UUID.randomUUID().toString());
+        send(AUTH + "register", body.replace("campus-test-123", "中".repeat(25)), null, 400);
+        send(AUTH + "register", body.replace("campus-test-123", "a".repeat(73)), null, 400);
+        String admin = account(true);
+        long id = send(APPLY, FORM, admin, 201).get("id").asLong();
+        send(ADMIN + "/" + id + "/review", """
+                {"decision":"APPROVE","reason":"self","version":0}
+                """, admin, 403);
+        assertThat(db.queryForObject("SELECT status FROM volunteer_applications WHERE id=?", String.class, id))
+                .isEqualTo("PENDING");
+        assertThat(db.queryForObject("SELECT count(*) FROM audit_logs WHERE target_id=? AND action='APPROVE'",
+                Integer.class, id)).isZero();
     }
 
     private void concurrentPosts(String path, String body, String token, int success) throws Exception {

@@ -49,3 +49,18 @@ return idempotency.execute(context, () -> {
 审核事件为 volunteer.application-reviewed.v1，状态 PENDING，payload 包含 applicationId 和 status。通过 trace_id 关联请求。消息发布、重试和收件箱在 #57 联调。上线前需确定过期会话和幂等记录清理策略。
 
 本地已验证注册、重复账号、凭证错误、会话轮换、注销、禁用账号、限流、权限、申请与审核并发、角色即时生效、拒绝重提、幂等冲突和事务回滚。尚待团队 CI、真实前端、动物模块及 Docker 环境联合验收。代码与测试由 AI 辅助编写，已完成人工复核。
+
+## 首版联调补充
+
+- B、D 通过 `auth.api.UserAccessPort.getAccess(id)` 读取当前账号状态、角色和能力。缺失或禁用账号返回 inactive 和空权限集合。仅 VOLUNTEER 的已授予能力可用于 hasCapability。单测可模拟该端口，禁止跨模块直读账号表。
+- B 的幂等单测可使用下列替身，仅验证调用方逻辑。真实测试参见 MemberAIntegrationTests.concurrentRetriesUseOneResult 与 callerRollbackIncludesBusinessAuditOutboxAndReplay。
+
+```java
+IdempotencyPort fake = new IdempotencyPort() {
+    public <T> T execute(IdempotencyContext ctx, java.util.function.Supplier<T> action) {
+        return action.get();
+    }
+};
+```
+
+- C 联调登录后调用 GET /auth/me，普通用户应只有 USER。审核通过后携原访问令牌再次请求应包含 VOLUNTEER。刷新时单独发送 refreshToken，旧令牌应失效。对接公开动物接口时要验证真实返回内容，当前安全测试允许 404 仅表示游客能通过认证过滤器。
