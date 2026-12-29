@@ -28,7 +28,7 @@ class MediaObjectStore {
         try {
             ensureBucket();
             client.putObject(PutObjectArgs.builder().bucket(bucket).object(key)
-                    .stream(new ByteArrayInputStream(image.bytes()), image.bytes().length, -1)
+                    .stream(new ByteArrayInputStream(image.bytes()), (long) image.bytes().length, -1)
                     .contentType(image.mimeType()).build());
         } catch (Exception ex) {
             throw new IllegalStateException("Could not save media object", ex);
