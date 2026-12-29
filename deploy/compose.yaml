@@ -103,6 +103,10 @@ services:
             RABBITMQ_HOST: rabbitmq
             RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-campus-rabbit}
             RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-change-me-rabbit}
+            MINIO_ENDPOINT: http://minio:9000
+            MINIO_ROOT_USER: ${MINIO_ROOT_USER:-campus-minio}
+            MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change-me-minio}
+            MINIO_MEDIA_BUCKET: ${MINIO_MEDIA_BUCKET:-campus-media}
         depends_on:
             mysql-core:
                 condition: service_healthy

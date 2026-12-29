@@ -34,10 +34,11 @@ class DatabaseMigrationTests {
                         WHERE table_schema = DATABASE()
                           AND table_name IN ('users', 'roles', 'user_roles',
                                              'volunteer_applications', 'audit_logs',
-                                             'idempotency_records', 'notification_outbox')
+                                             'idempotency_records', 'notification_outbox',
+                                             'media_files')
                         """)) {
             tables.next();
-            assertEquals(7, tables.getInt(1));
+            assertEquals(8, tables.getInt(1));
         }
     }
 }

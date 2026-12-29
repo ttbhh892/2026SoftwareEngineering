@@ -18,6 +18,16 @@ spring:
         port: ${RABBITMQ_PORT:5672}
         username: ${RABBITMQ_USER:campus-rabbit}
         password: ${RABBITMQ_PASSWORD:change-me-rabbit}
+    servlet:
+        multipart:
+            max-file-size: 10MB
+            max-request-size: 11MB
+
+media:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ROOT_USER:campus-minio}
+    secret-key: ${MINIO_ROOT_PASSWORD:change-me-minio}
+    bucket: ${MINIO_MEDIA_BUCKET:campus-media}
 
 server:
     port: ${CORE_SERVER_PORT:8080}
