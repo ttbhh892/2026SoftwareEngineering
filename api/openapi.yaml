@@ -17,7 +17,60 @@ tags:
   - name: Community
   - name: Moderation
   - name: Notification
+  - name: Media
+  - name: Area
 paths:
+  /media:
+    post:
+      tags: [Media]
+      summary: 上传图片并取得待绑定的媒体编号
+      description: 仅接受图片；服务端检查内容并移除EXIF位置，私有存储成功后返回READY媒体。业务提交时仍须校验上传者、用途与绑定对象。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, purpose]
+              properties:
+                file: {type: string, format: binary, description: JPEG、PNG或WebP图片，最大10 MiB}
+                purpose: {type: string, enum: [ANIMAL_CLUE, COMMUNITY_POST, ADOPTION_PRIVATE]}
+      responses:
+        '201': {description: 图片已安全保存, content: {application/json: {schema: {$ref: '#/components/schemas/MediaUpload'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /media/{id}:
+    get:
+      tags: [Media]
+      summary: 按当前业务可见性查看图片
+      description: 未绑定图片仅上传者可读；绑定后按目标业务对象当前权限判断。无权感知时返回404，不提供永久公开对象存储地址。
+      security:
+        - {}
+        - bearerAuth: []
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200':
+          description: 图片内容
+          headers:
+            Cache-Control: {schema: {type: string}, description: 私密图片不得公开缓存}
+          content:
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+            image/webp: {schema: {type: string, format: binary}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /activity-areas:
+    get:
+      tags: [Area]
+      summary: 查询公开活动区域选项
+      description: 仅返回模糊区域名称，不返回精确位置、围栏或内部标记。
+      security: []
+      responses:
+        '200':
+          description: 公开区域选项
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/PublicArea'}}
   /auth/register:
     post:
       operationId: registerUser
@@ -651,7 +704,20 @@ components:
     NotFound: {description: 资源不存在, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
     Conflict: {description: 状态或版本冲突, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
     Unprocessable: {description: 违反业务规则, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    PayloadTooLarge: {description: 图片超过大小限制, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    MediaUpload:
+      type: object
+      required: [id, status]
+      properties:
+        id: {type: integer, format: int64}
+        status: {type: string, enum: [READY]}
+    PublicArea:
+      type: object
+      required: [id, publicName]
+      properties:
+        id: {type: integer, format: int64}
+        publicName: {type: string}
     UserStatusCommand:
       type: object
       required: [reason, version]
