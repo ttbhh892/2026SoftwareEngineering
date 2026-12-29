@@ -34,10 +34,10 @@ SRS 决定业务范围，OpenAPI 决定已定义的公开契约，本文决定�
 
 | 已有骨架 | 当前可复用内容 | 仍需实现或完善 |
 |---|---|---|
-| 核心服务 | 启动入口、七个模块包、基础安全配置 | 真实 JWT、公开动物接口放行、业务 Controller/Service/Repository |
-| `support.api` | `CurrentUser`、`AuditPort`、`IdempotencyPort`、`OutboxPort` | 真实身份适配、数据库实现、媒体及跨模块能力端口 |
-| Web 支撑 | `ErrorResponse`、`BusinessException`、请求 ID、异常处理 | 安全过滤器401/403、JSON/参数错误、数据库冲突的统一映射 |
-| 核心数据库 | `V1000__create_auth_tables.sql`、`V1500__create_support_tables.sql` | 其他领域表、会话/能力/状态历史等增量结构 |
+| 核心服务 | 启动入口、七个模块包、JWT、登录会话、公开动物接口放行 | 动物等业务模块实现 |
+| `support.api` | `CurrentUser`、`AuditPort`、`IdempotencyPort`、`OutboxPort` | 身份和事务已接入，媒体及其他领域端口待对接 |
+| Web 支撑 | `ErrorResponse`、`BusinessException`、请求 ID、异常处理 | 已处理401/403和参数错误，其他业务冲突按模块补充 |
+| 核心数据库 | `V1000__create_auth_tables.sql`、`V1500__create_support_tables.sql`、`V1501__identity_sessions.sql` | 其他领域表和增量索引 |
 | 通知服务 | `EventEnvelope`、通知/消费/死信基础表 | 消费者、发送任务、收件箱鉴权、重试与实际投递 |
 | 前端 | 路由、会话状态、请求客户端、示例页面 | 真实页面、类型、Mock/真实切换及业务联调 |
 
@@ -135,7 +135,7 @@ notification-service/         通知独立应用与独立数据库
 | `getAccess(userId)` / `hasCapability(userId, code)` | UserAccess / boolean | 仅内部公开端口；按用户状态、资格状态与能力记录计算，不读取浏览器角色数组 |
 | `listApplications(actor, query)` / `getMine(actor)` | 分页/详情DTO | 管理员队列或本人视角；WHERE条件限制归属；不返回私密材料的公开URL |
 
-**已有契约：** 注册、登录、资格申请和管理员审核。刷新/退出、资料、队列/详情、补充、能力和账号管理均须补契约。现有 `TokenResponse.refreshToken` 必填，不能临时返回一个不可用的占位字符串。
+**已有契约：** 注册、登录、刷新、退出、当前身份、资格申请、本人最近一次申请、待审核队列和审核。资料、补充及能力维护须继续补契约。内部资格查询使用 `auth.api.UserAccessPort`。
 
 ### 3.3 事务和持久化
 
@@ -145,7 +145,7 @@ notification-service/         通知独立应用与独立数据库
 
 新增迁移须覆盖：会话及刷新凭据摘要、持久化撤销版本、能力关系/有效状态、申请材料与审核历史、头像引用。字段结构尚未实现，不能直接依赖当前 users.version 作为唯一会话版本——修改昵称也可能增加该版本。
 
-禁用即时生效的建议方案：核心库持久化会话撤销信息，权限缓存有明确失效规则；登录身份适配在敏感操作中校验当前状态。Redis失效时回源核心库，不能把禁用检查直接跳过。对已进入事务的敏感写操作在事务内再次检查状态并定义与禁用操作的加锁顺序。
+UC-10 已按 [#34 账号管理说明](../development/account-workflow.md) 实现，列表使用 V1502 索引，操作历史复用审计表。禁用即时生效的建议方案：核心库持久化会话撤销信息，权限缓存有明确失效规则；登录身份适配在敏感操作中校验当前状态。Redis失效时回源核心库，不能把禁用检查直接跳过。对已进入事务的敏感写操作在事务内再次检查状态并定义与禁用操作的加锁顺序。
 
 ### 3.4 页面与验收
 

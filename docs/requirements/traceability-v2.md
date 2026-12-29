@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | FR-AUTH-01～02 | UC-01 | `UserAccount` | 总用例图 | `seq-uc01-register-login.mmd`、`class-model.mmd` |
 | FR-AUTH-03～04 | UC-02 | `VolunteerApplication`、`UserAccount` | `state-volunteer-application.mmd` | `seq-uc02-volunteer-application.mmd` |
-| FR-AUTH-05 | UC-10 | `UserAccount`、`AuditLog` | 总用例图 | `seq-uc10-admin-user-management.mmd` |
+| FR-AUTH-05 | UC-10 | `UserAccount`、`AuditLog` | 总用例图 | `seq-uc10-admin-user-management.mmd`、[#34 实现和测试](../development/account-workflow.md) |
 | FR-AUTH-06～07 | UC-17、UC-25 | `UserRestriction`、`ModerationRecord` | `state-content-report.mmd` | `seq-uc17-content-moderation.mmd`、`class-community.mmd` |
 | FR-ANIMAL-01～03 | UC-03 | `AnimalClue`、`VerificationTask` | `activity-uc03-animal-clue-review.mmd`、`state-animal-clue.mmd` | `seq-uc03-animal-clue-review.mmd` |
 | FR-ANIMAL-04～07 | UC-11、UC-19 | `DuplicateCandidate`、`AnimalMergeRecord`、`Animal` | `state-animal-clue.mmd` | `seq-uc11-animal-dedup-merge.mmd`、`class-animal-feeding.mmd` |

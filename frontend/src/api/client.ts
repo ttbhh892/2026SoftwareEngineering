@@ -19,8 +19,10 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      useSessionStore().clearSession()
+    const session = useSessionStore()
+    if (error.response?.status === 401 && session.accessToken &&
+        error.config?.headers?.Authorization === `Bearer ${session.accessToken}`) {
+      session.clearSession()
     }
     return Promise.reject(error)
   },

@@ -7,7 +7,7 @@ import org.apache.ibatis.annotations.*;
 interface IdentityMapper {
     record Account(long id, String passwordHash, String status) {}
 
-    @Select("SELECT id, password_hash, status FROM users WHERE username=#{name}")
+    @Select("SELECT id, password_hash, status FROM users WHERE username=#{name} FOR UPDATE")
     Account find(String name);
 
     @Insert("""

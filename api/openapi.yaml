@@ -162,6 +162,72 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+  /admin/users:
+    get:
+      tags: [Auth]
+      operationId: listAdminUsers
+      summary: 管理员按用户名或昵称、状态分页查询账号
+      parameters:
+        - {name: keyword, in: query, schema: {type: string, maxLength: 40}}
+        - {name: status, in: query, schema: {type: string, enum: [ACTIVE, DISABLED]}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Size'}
+      responses:
+        '200': {description: 账号列表, content: {application/json: {schema: {$ref: '#/components/schemas/AdminUserPage'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /admin/users/{id}/history:
+    get:
+      tags: [Auth]
+      operationId: listUserStatusHistory
+      summary: 管理员按时间倒序查询账号状态历史
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Size'}
+      responses:
+        '200': {description: 账号操作历史, content: {application/json: {schema: {$ref: '#/components/schemas/UserHistoryPage'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/users/{id}/disable:
+    post:
+      tags: [Auth]
+      operationId: disableUser
+      summary: 禁用其他账号并撤销全部会话
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserStatusCommand'}
+      responses:
+        '200': {description: 操作成功, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/users/{id}/restore:
+    post:
+      tags: [Auth]
+      operationId: restoreUser
+      summary: 恢复账号并要求重新登录
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserStatusCommand'}
+      responses:
+        '200': {description: 操作成功, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /animal-clues:
     post:
       tags: [Animal]
@@ -586,12 +652,50 @@ components:
     Conflict: {description: 状态或版本冲突, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
     Unprocessable: {description: 违反业务规则, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    UserStatusCommand:
+      type: object
+      required: [reason, version]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 1000, description: 必填且不能全为空白}
+        version: {type: integer, minimum: 0}
+    AdminUser:
+      allOf:
+        - {$ref: '#/components/schemas/User'}
+        - type: object
+          required: [version, admin]
+          properties:
+            version: {type: integer}
+            admin: {type: boolean}
+    UserHistory:
+      type: object
+      required: [action, reason, operator, createdAt]
+      properties:
+        action: {type: string, enum: [DISABLE, RESTORE]}
+        reason: {type: string}
+        operator: {type: string}
+        createdAt: {type: string, format: date-time}
+    AdminUserPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/AdminUser'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer, format: int64}
+    UserHistoryPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/UserHistory'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer, format: int64}
     RegisterRequest:
       type: object
       required: [username, password, nickname]
       properties:
         username: {type: string, minLength: 4, maxLength: 40}
-        password: {type: string, minLength: 8, maxLength: 72, writeOnly: true}
+        password: {type: string, minLength: 8, maxLength: 72, writeOnly: true, description: UTF-8 编码最多 72 字节}
         nickname: {type: string, maxLength: 40}
     LoginRequest:
       type: object

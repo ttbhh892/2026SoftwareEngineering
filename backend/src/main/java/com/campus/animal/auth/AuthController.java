@@ -70,6 +70,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Transactional
     public Tokens login(@Valid @RequestBody Login login, HttpServletRequest request) {
         limit.check(request.getRemoteAddr());
         var account = users.find(login.username);
@@ -85,6 +86,9 @@ public class AuthController {
     @Transactional
     public Tokens refresh(@Valid @RequestBody Refresh refresh) {
         String hash = digest(refresh.refreshToken);
+        var owners = db.queryForList("SELECT user_id FROM auth_sessions WHERE refresh_hash=?", Long.class, hash);
+        if (owners.isEmpty()) throw unauthorized();
+        db.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE", Long.class, owners.get(0));
         var ids = db.queryForList("""
                 SELECT s.user_id FROM auth_sessions s JOIN users u ON u.id=s.user_id
                 WHERE s.refresh_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.status='ACTIVE' FOR UPDATE
