@@ -1,4 +1,5 @@
 import { AxiosError, AxiosHeaders, type AxiosAdapter } from 'axios'
+import { registrationErrors } from '@/api/auth'
 
 export const mockAccounts = [
   { username: 'demo_user', nickname: '普通用户', roles: ['USER'] },
@@ -29,8 +30,14 @@ export function createMockAdapter(): AxiosAdapter {
     }
     const fail = (status: number, code: string, message: string) => respond(status, { code, message, requestId, details: [] })
     if (config.url === '/auth/register' && config.method === 'post') {
+      if (!body || !['username', 'password', 'nickname'].every(key => typeof body[key] === 'string')) {
+        return fail(400, 'INVALID_REQUEST', '请填写完整注册信息')
+      }
+      const errors = registrationErrors(body, body.password)
+      if (Object.keys(errors).length) return respond(400, { code: 'INVALID_REQUEST',
+        message: '请求参数校验失败', requestId,
+        details: Object.entries(errors).map(([field, reason]) => ({ field, reason })) })
       if (users.has(body.username)) return fail(409, 'USERNAME_EXISTS', '用户名已存在')
-      if (!body.username || !body.password || !body.nickname) return fail(422, 'INVALID_REQUEST', '请填写完整注册信息')
       const user = { id: String(nextId++), username: body.username, nickname: body.nickname, roles: ['USER'], hash: await digest(body.password) }
       users.set(user.username, user)
       return respond(201, { id: user.id, username: user.username, nickname: user.nickname, status: 'ACTIVE' })

@@ -1,0 +1,65 @@
+{
+  "timestamp": "2026-12-29T12:11:06.502Z",
+  "results": [
+    {
+      "name": "真实模式、未登录路由拦截",
+      "passed": true
+    },
+    {
+      "name": "注册字段校验阻止无效请求",
+      "passed": true
+    },
+    {
+      "name": "浏览器真实注册201、跳转登录且未自动登录",
+      "passed": true
+    },
+    {
+      "name": "重复注册409和页面请求编号",
+      "passed": true
+    },
+    {
+      "name": "错误密码401和页面错误展示",
+      "passed": true
+    },
+    {
+      "name": "真实登录200、身份查询200和ID一致",
+      "passed": true
+    },
+    {
+      "name": "刷新页面保持真实会话",
+      "passed": true
+    },
+    {
+      "name": "普通用户管理路由拦截与真实接口403",
+      "passed": true
+    },
+    {
+      "name": "退出204、旧访问令牌撤销",
+      "passed": true
+    },
+    {
+      "name": "无效令牌401清理本地状态",
+      "passed": true
+    },
+    {
+      "name": "真实服务端会话到期401触发重新登录",
+      "passed": true
+    },
+    {
+      "name": "注册无法指定管理员身份、后端字段边界",
+      "passed": true
+    },
+    {
+      "name": "测试管理员登录和账号列表200、自禁按钮禁用",
+      "passed": true
+    },
+    {
+      "name": "真实刷新接口轮换并使旧凭据失效",
+      "passed": true
+    },
+    {
+      "name": "375px移动端无横向溢出、无浏览器脚本异常",
+      "passed": true
+    }
+  ]
+}
