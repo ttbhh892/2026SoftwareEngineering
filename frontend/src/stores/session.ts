@@ -1,27 +1,28 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { apiClient } from '@/api/client'
+import { authApi, type Role } from '@/api/auth'
+import { mockEnabled } from '@/api/transport'
 
-const key = 'campus-animal.access-token'
+const key = mockEnabled ? 'campus-animal.mock-access-token' : 'campus-animal.access-token'
 
 export const useSessionStore = defineStore('session', () => {
   const accessToken = ref<string | null>(sessionStorage.getItem(key))
-  const userId = ref<number>()
-  const roles = ref<string[]>([])
+  const userId = ref<string>()
+  const roles = ref<Role[]>([])
   const isAuthenticated = computed(() => Boolean(accessToken.value))
   const isAdmin = computed(() => roles.value.includes('ADMIN'))
 
   async function identify() {
     const token = accessToken.value
-    const { data } = await apiClient.get<{ userId: number; roles: string[] }>('/auth/me')
+    const data = await authApi.identity()
     if (token === accessToken.value) {
-      userId.value = data.userId
+      userId.value = String(data.userId)
       roles.value = data.roles
     }
   }
 
   async function login(username: string, password: string) {
-    const { data } = await apiClient.post<{ accessToken: string }>('/auth/login', { username, password })
+    const data = await authApi.login(username, password)
     accessToken.value = data.accessToken
     sessionStorage.setItem(key, data.accessToken)
     try {
@@ -41,11 +42,11 @@ export const useSessionStore = defineStore('session', () => {
 
   async function logout() {
     try {
-      await apiClient.post('/auth/logout')
+      await authApi.logout()
     } finally {
       clearSession()
     }
   }
 
-  return { accessToken, userId, isAdmin, isAuthenticated, login, identify, logout, clearSession }
+  return { accessToken, userId, roles, isAdmin, isAuthenticated, login, identify, logout, clearSession }
 })

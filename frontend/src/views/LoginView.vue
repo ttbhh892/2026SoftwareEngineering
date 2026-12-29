@@ -1,12 +1,20 @@
 <script setup lang="ts">
-import { describe } from '@/features/admin-users/accounts'
-import { ref } from 'vue'
+import { describeError } from '@/api/errors'
+import { mockEnabled } from '@/api/transport'
+import { loginDestination } from '@/router/access'
+import { ref, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 
-const username = ref('')
-const password = ref('')
 const route = useRoute()
+const username = ref(typeof route.query.username === 'string' ? route.query.username : '')
+const password = ref('')
+const MockLogin = import.meta.env.DEV && mockEnabled
+  ? defineAsyncComponent(() => import('@/mocks/MockLogin.vue')) : undefined
+function chooseMock(account: { username: string; password: string }) {
+  username.value = account.username
+  password.value = account.password
+}
 const router = useRouter()
 const session = useSessionStore()
 
@@ -18,9 +26,9 @@ async function submit() {
   error.value = ''
   try {
     await session.login(username.value, password.value)
-    await router.replace(route.query.redirect === '/admin/users' ? '/admin/users' : '/workspace')
+    await router.replace(loginDestination(route.query.redirect))
   } catch (e) {
-    error.value = describe(e)
+    error.value = describeError(e)
   } finally {
     busy.value = false
   }
@@ -30,7 +38,8 @@ async function submit() {
 <template>
   <section class="panel narrow-panel">
     <h1>登录</h1>
-    <p>使用平台账号登录工作台。</p>
+    <p role="status" v-if="route.query.registered === '1'">注册成功，请使用新账号登录。</p>
+    <MockLogin v-if="mockEnabled" @select="chooseMock" />
     <form @submit.prevent="submit">
       <label>
         用户名
@@ -41,7 +50,8 @@ async function submit() {
         <input v-model="password" type="password" autocomplete="current-password" required />
       </label>
       <p v-if="error" role="alert">{{ error }}</p>
-      <button class="primary-action" type="submit" :disabled="busy">登录</button>
+      <button class="primary-action" type="submit" :disabled="busy">{{ busy ? '正在登录…' : '登录' }}</button>
     </form>
+    <p class="auth-switch">还没有账号？<RouterLink to="/register">创建账号</RouterLink></p>
   </section>
 </template>
