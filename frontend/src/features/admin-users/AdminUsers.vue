@@ -110,13 +110,13 @@ onMounted(() => load())
       <div class="row labels"><span>用户</span><span>身份</span><span>状态</span><span>操作</span></div>
       <p v-if="!results.total">没有符合条件的账号，请调整筛选条件。</p>
       <div class="row" v-for="user in results.items" :key="user.id">
-        <div><strong>{{ user.nickname }}</strong> {{ session.userId === user.id ? '（我）' : '' }}
+        <div><strong>{{ user.nickname }}</strong> {{ session.userId === String(user.id) ? '（我）' : '' }}
           <small>@{{ user.username }}</small></div>
         <span>{{ user.admin ? '管理员' : '非管理员' }}</span>
         <span class="badge" :class="{ off: user.status === 'DISABLED' }">{{ user.status === 'ACTIVE' ? '正常' : '已禁用' }}</span>
         <div class="actions">
           <button @click="open(user, 'history')">历史</button>
-          <button :disabled="user.id === session.userId" :class="{ danger: user.status === 'ACTIVE' }"
+          <button :disabled="String(user.id) === session.userId" :class="{ danger: user.status === 'ACTIVE' }"
             @click="open(user, 'change')">{{ user.status === 'ACTIVE' ? '禁用' : '恢复' }}</button>
         </div>
       </div>

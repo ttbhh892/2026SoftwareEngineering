@@ -9,6 +9,7 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomeView },
     { path: '/login', name: 'login', component: LoginView },
+    { path: '/register', name: 'register', component: () => import('@/views/RegisterView.vue') },
     {
       path: '/admin/users',
       component: () => import('@/features/admin-users/AdminUsers.vue'),
@@ -38,7 +39,7 @@ router.beforeEach(async (to) => {
     }
   }
   if (to.meta.admin && !session.isAdmin) return { name: 'workspace' }
-  if (to.name === 'login' && session.isAuthenticated) {
+  if ((to.name === 'login' || to.name === 'register') && session.isAuthenticated) {
     return { name: 'workspace' }
   }
   return true

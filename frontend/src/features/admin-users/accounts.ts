@@ -1,10 +1,10 @@
 import { apiClient } from '@/api/client'
-import { isAxiosError } from 'axios'
-import { errorMessage } from '@/api/errors'
+import type { ApiId } from '@/api/auth'
+export { describeError as describe } from '@/api/errors'
 
 export type Status = 'ACTIVE' | 'DISABLED'
 export interface Account {
-  id: number
+  id: ApiId
   username: string
   nickname: string
   status: Status
@@ -31,7 +31,7 @@ export async function accounts(keyword: string, status: string, page: number) {
   })).data
 }
 
-export async function history(id: number, page: number) {
+export async function history(id: ApiId, page: number) {
   return (await apiClient.get<Page<Entry>>(`${base}/${id}/history`, { params: { page, size: 10 } })).data
 }
 
@@ -39,9 +39,4 @@ export async function changeStatus(user: Account, reason: string) {
   if (!reason.trim() || reason.length > 1000) throw new Error('请填写 1 至 1000 字的原因')
   const action = user.status === 'ACTIVE' ? 'disable' : 'restore'
   await apiClient.post(`${base}/${user.id}/${action}`, { version: user.version, reason: reason.trim() })
-}
-
-export function describe(error: unknown) {
-  if (isAxiosError(error)) return errorMessage(error.response?.data)
-  return error instanceof Error ? error.message : '请求失败，请重试'
 }
