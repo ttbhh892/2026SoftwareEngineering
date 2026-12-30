@@ -8,6 +8,8 @@
 
 当前进入课程第15周详细设计阶段。在需求基线 V2.1 和概要设计 V1.0 上，已形成模块与分层设计、数据库详细设计、当前33条核心API的实现映射以及第16周首个可运行版本迭代计划；部署图和关键设计类图将在文字材料评审后补充。
 
+本轮动物模块已实现公开档案查询与区域端口，并准备线索核实/管理员批准逻辑。接口、媒体接入边界见[成员 B 对接说明](docs/development/member-b-animal-mvp.md)，本地 MySQL 8.4 验证结果见[验收记录](docs/development/member-b-animal-verification.md)。
+
 ### 第15周文字材料入口
 
 - [详细设计说明书](docs/design/detailed-design.md)

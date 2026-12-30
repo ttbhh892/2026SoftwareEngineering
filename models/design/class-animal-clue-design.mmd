@@ -58,7 +58,7 @@ classDiagram
     class DuplicateCandidateService {
         +findCandidates(AnimalClue) List~AnimalCandidate~
     }
-    note for DuplicateCandidateService "按区域 时间 外观生成候选，不自动合并"
+    note for DuplicateCandidateService "按区域 时间 外观生成候选，不自动合并；后续#35，当前未实现"
 
     class AnimalClueRepository {
         <<interface>>
@@ -70,20 +70,33 @@ classDiagram
         +findById(Long) Optional~Animal~
         +save(Animal) void
     }
-    class AnimalClueSupportPort {
+    class IdempotencyPort {
         <<interface>>
-        +executeIdempotent(IdempotencyContext, Supplier) Result
-        +record(AuditCommand) void
+        +execute(IdempotencyContext, Supplier) Result
+    }
+    class AuditPort {
+        <<interface>>
+        +record(AuditRecord) void
+    }
+    class OutboxPort {
+        <<interface>>
         +append(DomainEvent) void
     }
-    note for AnimalClueSupportPort "幂等 审计 Outbox支撑接口"
+    class MediaBindingPort {
+        <<interface>>
+        +validateAndBind(CurrentUser, List, String, long) void
+        +validateExistingBindings(CurrentUser, String, long) void
+    }
 
     AnimalClueController --> AnimalClueApplicationService : 调用
     AdminAnimalClueController --> AnimalClueApplicationService : 调用
     AnimalClueApplicationService --> AnimalClueRepository : 读写线索
     AnimalClueApplicationService --> AnimalRepository : 创建或关联档案
-    AnimalClueApplicationService --> DuplicateCandidateService : 查询重复候选
-    AnimalClueApplicationService --> AnimalClueSupportPort : 幂等 审计 Outbox
+    AnimalClueApplicationService ..> DuplicateCandidateService : 后续接入点
+    AnimalClueApplicationService --> IdempotencyPort : 幂等
+    AnimalClueApplicationService --> AuditPort : 同事务审计
+    AnimalClueApplicationService --> OutboxPort : 同事务通知事件
+    AnimalClueApplicationService --> MediaBindingPort : 媒体授权与绑定
     AnimalClueRepository ..> AnimalClue : 持久化
     AnimalRepository ..> Animal : 持久化
     AnimalClue "0..*" --> "0..1" Animal : 批准后关联

@@ -11,6 +11,7 @@ tags:
   - name: Volunteer
     description: 志愿者资格申请与审核
   - name: Animal
+    description: 动物线索核实与公开档案
   - name: Feeding
   - name: Rescue
   - name: Adoption
@@ -231,6 +232,7 @@ paths:
   /animal-clues:
     post:
       tags: [Animal]
+      operationId: createAnimalClue
       summary: 提交动物线索
       parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
       requestBody:
@@ -241,15 +243,44 @@ paths:
       responses:
         '201': {description: 已提交, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
         '422': {$ref: '#/components/responses/Unprocessable'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {description: 图片服务未接入或暂不可用，业务回滚, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
     get:
       tags: [Animal]
-      summary: 查询本人或待核实线索
-      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}, {$ref: '#/components/parameters/Status'}]
+      operationId: listAnimalClues
+      summary: 查询本人线索或经授权的审核队列
+      description: 默认MINE仅返回本人；VERIFICATION限志愿者或管理员；PENDING_APPROVAL仅管理员。核实队列不返回其他志愿者已领取的线索。
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Size'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/ClueStatus'}}
+        - {name: view, in: query, schema: {type: string, enum: [MINE, VERIFICATION, PENDING_APPROVAL], default: MINE}}
       responses:
         '200': {description: 线索列表, content: {application/json: {schema: {$ref: '#/components/schemas/CluePage'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /animal-clues/{id}:
+    get:
+      tags: [Animal]
+      operationId: getAnimalClue
+      summary: 查询本人或有权核实的线索详情
+      description: 本人、管理员或有权核实该线索的志愿者可查看；其他用户与不存在的线索均返回404。
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: 线索详情, content: {application/json: {schema: {$ref: '#/components/schemas/AnimalClue'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '400': {$ref: '#/components/responses/BadRequest'}
   /animal-clues/{id}/review:
     post:
       tags: [Animal]
+      operationId: reviewAnimalClue
       summary: 志愿者或管理员核实动物线索并提交处理建议
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody:
@@ -261,9 +292,14 @@ paths:
         '200': {description: 核实结果已记录，建档或关联仍需管理员批准, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
   /admin/animal-clues/{id}/approve:
     post:
       tags: [Animal]
+      operationId: approveAnimalClue
       summary: 管理员最终批准建档或关联已有档案
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody:
@@ -275,23 +311,61 @@ paths:
         '200': {description: 线索处理已批准, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '503': {description: 图片服务未接入或暂不可用，业务回滚, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   /animals:
     get:
       tags: [Animal]
+      operationId: listPublicAnimals
       summary: 查询公开动物档案
+      description: 始终排除ARCHIVED与DECEASED；显式筛选这两种状态返回空列表。所有调用者均只获公开投影。创建时间相同按ID同方向排序。
       security: []
-      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}, {$ref: '#/components/parameters/Status'}]
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Size'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/AnimalStatus'}}
       responses:
-        '200': {description: 动物列表, content: {application/json: {schema: {$ref: '#/components/schemas/AnimalPage'}}}}
+        '200':
+          description: 公开动物列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnimalPage'}
+              examples:
+                empty: {value: {items: [], page: 0, size: 20, total: 0}}
+                normal:
+                  value: {items: [{id: 101, displayName: 小白, species: CAT, appearance: 白色短毛, areaName: 校园北区, status: NORMAL}], page: 0, size: 20, total: 1}
+        '400':
+          description: 分页、排序、状态或ID格式错误
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {code: INVALID_REQUEST, message: 请求参数不合法, requestId: animal-example, details: []}
   /animals/{id}:
     get:
       tags: [Animal]
-      summary: 查询动物档案
+      operationId: getPublicAnimal
+      summary: 查询公开动物档案详情
+      description: 不存在、已归档或已死亡统一返回404，管理员访问也不绕过公开范围。
       security: []
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
-        '200': {description: 动物档案, content: {application/json: {schema: {$ref: '#/components/schemas/Animal'}}}}
-        '404': {$ref: '#/components/responses/NotFound'}
+        '200': {description: 公开动物档案, content: {application/json: {schema: {$ref: '#/components/schemas/Animal'}}}}
+        '400':
+          description: 分页、排序、状态或ID格式错误
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {code: INVALID_REQUEST, message: 请求参数不合法, requestId: animal-example, details: []}
+        '404':
+          description: 不存在或不可公开的档案
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {code: NOT_FOUND, message: 资源不存在, requestId: animal-example, details: []}
   /animals/{id}/merge:
     post:
       tags: [Animal]
@@ -737,47 +811,85 @@ components:
       type: object
       required: [areaId, appearance, foundAt]
       properties:
-        areaId: {type: integer, format: int64}
-        appearance: {type: string, maxLength: 1000}
-        foundAt: {type: string, format: date-time}
-        mediaIds: {type: array, maxItems: 9, items: {type: integer, format: int64}}
+        areaId: {type: integer, format: int64, minimum: 1}
+        appearance: {type: string, minLength: 1, maxLength: 1000, pattern: '\S'}
+        foundAt: {type: string, format: date-time, description: 发现时间不得晚于服务端当前时间}
+        mediaIds: {type: array, maxItems: 9, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
     ClueReview:
       type: object
       required: [decision, version]
       properties:
         decision: {type: string, enum: [REQUEST_MORE_INFO, REJECT, MARK_EXPIRED, RECOMMEND_CREATE_ANIMAL, RECOMMEND_LINK_ANIMAL]}
-        targetAnimalId: {type: integer, format: int64}
+        targetAnimalId: {type: integer, format: int64, minimum: 1, description: 仅建议关联时填写}
         note: {type: string, maxLength: 1000}
         version: {type: integer, minimum: 0}
+      oneOf:
+        - required: [targetAnimalId]
+          properties: {decision: {enum: [RECOMMEND_LINK_ANIMAL]}}
+        - properties: {decision: {enum: [RECOMMEND_CREATE_ANIMAL]}}
+          not: {required: [targetAnimalId], properties: {targetAnimalId: {}}}
+        - required: [note]
+          properties:
+            decision: {enum: [REQUEST_MORE_INFO, REJECT, MARK_EXPIRED]}
+            note: {type: string, minLength: 1, pattern: '\S'}
+          not: {required: [targetAnimalId], properties: {targetAnimalId: {}}}
     ClueApproval:
       type: object
       required: [decision, version]
       properties:
         decision: {type: string, enum: [APPROVE_CREATE_ANIMAL, APPROVE_LINK_ANIMAL, RETURN_FOR_REVIEW]}
-        targetAnimalId: {type: integer, format: int64, description: 批准关联已有档案时必填}
+        targetAnimalId: {type: integer, format: int64, minimum: 1, description: 仅批准关联时填写，且必须匹配已保存建议}
         reason: {type: string, maxLength: 1000}
         version: {type: integer, minimum: 0}
+        species: {type: string, enum: [CAT, DOG, OTHER], description: 批准新建必填，其他动作禁止填写}
+        displayName: {type: string, maxLength: 100, description: 仅批准新建时可填写}
+      oneOf:
+        - required: [species]
+          properties: {decision: {enum: [APPROVE_CREATE_ANIMAL]}}
+          not: {required: [targetAnimalId], properties: {targetAnimalId: {}}}
+        - required: [targetAnimalId]
+          properties: {decision: {enum: [APPROVE_LINK_ANIMAL]}}
+          not:
+            anyOf: [{required: [species], properties: {species: {}}}, {required: [displayName], properties: {displayName: {}}}]
+        - required: [reason]
+          properties:
+            decision: {enum: [RETURN_FOR_REVIEW]}
+            reason: {type: string, minLength: 1, pattern: '\S'}
+          not:
+            anyOf: [{required: [species], properties: {species: {}}}, {required: [displayName], properties: {displayName: {}}}, {required: [targetAnimalId], properties: {targetAnimalId: {}}}]
     AnimalClue:
       type: object
-      required: [id, areaId, appearance, foundAt, status, version]
+      required: [id, areaId, appearance, foundAt, status, version, mediaIds]
       properties:
         id: {type: integer, format: int64}
         areaId: {type: integer, format: int64}
+        animalId: {type: integer, format: int64, nullable: true, description: 仅最终批准后建立正式关联}
         appearance: {type: string}
         foundAt: {type: string, format: date-time}
         mediaIds: {type: array, items: {type: integer, format: int64}}
-        status: {type: string, description: 核实流程中的当前状态}
+        status: {$ref: '#/components/schemas/ClueStatus'}
         version: {type: integer, minimum: 0}
+        recommendation: {type: string, nullable: true, enum: [REQUEST_MORE_INFO, REJECT, MARK_EXPIRED, RECOMMEND_CREATE_ANIMAL, RECOMMEND_LINK_ANIMAL, null]}
+        targetAnimalId: {type: integer, format: int64, nullable: true}
+        note: {type: string, nullable: true}
+    ClueStatus:
+      type: string
+      enum: [PENDING_VERIFICATION, VERIFYING, PENDING_SUPPLEMENT, PENDING_APPROVAL, LINKED, CREATED_ANIMAL, REJECTED, EXPIRED]
+    AnimalStatus:
+      type: string
+      enum: [NORMAL, RESCUING, RECOVERING, ADOPTABLE, TRIAL, ADOPTED, MISSING, DECEASED, ARCHIVED]
     Animal:
       type: object
-      required: [id, species, appearance, areaName, status]
+      additionalProperties: false
+      required: [id, displayName, species, appearance, areaName, status]
+      description: 公开字段白名单；不返回内部区域ID、精确位置、联系人、提交者或审核信息。
       properties:
         id: {type: integer, format: int64}
-        displayName: {type: string}
+        displayName: {type: string, nullable: true}
         species: {type: string, enum: [CAT, DOG, OTHER]}
         appearance: {type: string}
         areaName: {type: string, description: 公开的模糊活动区域}
-        status: {type: string}
+        status: {$ref: '#/components/schemas/AnimalStatus'}
     AnimalMerge:
       type: object
       required: [sourceAnimalId, reason, version]
