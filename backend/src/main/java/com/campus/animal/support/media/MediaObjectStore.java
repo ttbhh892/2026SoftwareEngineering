@@ -59,4 +59,3 @@ class MediaObjectStore {
         bucketReady = true;
     }
 }
-
