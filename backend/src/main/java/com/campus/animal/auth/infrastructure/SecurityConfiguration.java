@@ -60,7 +60,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/auth/refresh").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/animals", "/api/v1/animals/{id}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/animals", "/api/v1/animals/{id}",
+                                "/api/v1/activity-areas").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/media/{id}").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
