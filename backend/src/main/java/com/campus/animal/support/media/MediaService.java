@@ -1,8 +1,10 @@
 package com.campus.animal.support.media;
 
 import com.campus.animal.support.web.BusinessException;
+import com.campus.animal.support.api.MediaVisibilityPort;
 import java.security.SecureRandom;
 import java.util.HexFormat;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -13,10 +15,12 @@ class MediaService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final JdbcTemplate db;
     private final MediaObjectStore objects;
+    private final ObjectProvider<MediaVisibilityPort> visibility;
 
-    MediaService(JdbcTemplate db, MediaObjectStore objects) {
+    MediaService(JdbcTemplate db, MediaObjectStore objects, ObjectProvider<MediaVisibilityPort> visibility) {
         this.db = db;
         this.objects = objects;
+        this.visibility = visibility;
     }
 
     MediaUpload upload(long userId, String purpose, MultipartFile file) {
@@ -31,6 +35,14 @@ class MediaService {
             image = ImageSanitizer.sanitize(file.getBytes());
         } catch (java.io.IOException ex) {
             throw new BusinessException("INVALID_IMAGE", "无法读取图片", HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+        String extension = image.mimeType().equals("image/jpeg") ? "jpg" : "png";
+        String filename = file.getOriginalFilename();
+        String suppliedType = file.getContentType();
+        boolean validExtension = filename != null && (filename.toLowerCase(java.util.Locale.ROOT).endsWith("." + extension)
+                || extension.equals("jpg") && filename.toLowerCase(java.util.Locale.ROOT).endsWith(".jpeg"));
+        if (!validExtension || !image.mimeType().equalsIgnoreCase(suppliedType)) {
+            throw new BusinessException("INVALID_IMAGE", "文件扩展名或类型与图片内容不符", HttpStatus.UNPROCESSABLE_ENTITY);
         }
 
         long id = RANDOM.nextLong(1, 1L << 53);
@@ -55,14 +67,21 @@ class MediaService {
     }
 
     MediaContent read(long id, Long userId) {
-        if (userId == null) throw new BusinessException("NOT_FOUND", "资源不存在", HttpStatus.NOT_FOUND);
-        var media = db.query("SELECT owner_id, object_key, mime_type FROM media_files WHERE id = ? AND status = 'READY'",
+        var media = db.query("SELECT owner_id, object_key, mime_type, purpose FROM media_files WHERE id = ? AND status = 'READY'",
                 (rs, rowNum) -> new MediaRow(rs.getLong("owner_id"), rs.getString("object_key"),
-                        rs.getString("mime_type")), id);
-        if (media.isEmpty() || media.get(0).ownerId() != userId) {
+                        rs.getString("mime_type"), rs.getString("purpose")), id);
+        if (media.isEmpty()) {
             throw new BusinessException("NOT_FOUND", "资源不存在", HttpStatus.NOT_FOUND);
         }
         MediaRow row = media.get(0);
+        boolean owner = userId != null && row.ownerId() == userId;
+        boolean publicClue = false;
+        if (!owner && row.purpose().equals("ANIMAL_CLUE")) {
+            var bindings = db.query("SELECT target_id FROM media_bindings WHERE media_id = ? AND target_type = 'ANIMAL_CLUE'",
+                    (rs, n) -> rs.getLong("target_id"), id);
+            publicClue = !bindings.isEmpty() && visibility.getObject().canReadPublic("ANIMAL_CLUE", bindings.get(0));
+        }
+        if (!owner && !publicClue) throw new BusinessException("NOT_FOUND", "资源不存在", HttpStatus.NOT_FOUND);
         return new MediaContent(objects.get(row.key()), row.mimeType());
     }
 
@@ -76,5 +95,5 @@ class MediaService {
 
     record MediaUpload(long id, String status) {}
     record MediaContent(byte[] bytes, String mimeType) {}
-    private record MediaRow(long ownerId, String key, String mimeType) {}
+    private record MediaRow(long ownerId, String key, String mimeType, String purpose) {}
 }

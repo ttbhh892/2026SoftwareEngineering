@@ -55,8 +55,8 @@ class DatabaseMigrationTests {
                 statement.executeUpdate("INSERT INTO users(id,username,password_hash,nickname,status) VALUES(99001,'migration-user','test-only','migration','ACTIVE')");
             }
             var latest=Flyway.configure().dataSource(url,user,password).locations("classpath:db/migration").load();
-            // V1503 animal tables, V1504 clue decisions, V1505 media metadata.
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(3);
+            // V1503 animal tables, V1504 clue decisions, V1505 media metadata, V1506 media bindings.
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(4);
             latest.validate();
             assertThat(latest.migrate().migrationsExecuted).isZero();
             try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT COUNT(*) FROM users WHERE id=99001")) {
@@ -64,9 +64,9 @@ class DatabaseMigrationTests {
             }
             try(var statement=connection.createStatement();var rows=statement.executeQuery("""
                 SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()
-                AND table_name IN ('activity_areas','animals','animal_clues','animal_clue_decisions')
+                AND table_name IN ('activity_areas','animals','animal_clues','animal_clue_decisions','media_bindings')
                 """)) {
-                rows.next();assertThat(rows.getInt(1)).isEqualTo(4);
+                rows.next();assertThat(rows.getInt(1)).isEqualTo(5);
             }
             try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT COUNT(*) FROM activity_areas")) {
                 rows.next();assertThat(rows.getInt(1)).isZero();
@@ -74,3 +74,4 @@ class DatabaseMigrationTests {
         }
     }
 }
+
