@@ -34,7 +34,7 @@ paths:
               type: object
               required: [file, purpose]
               properties:
-                file: {type: string, format: binary, description: JPEG、PNG或WebP图片，最大10 MiB}
+                file: {type: string, format: binary, description: JPEG或PNG图片，最大10 MiB}
                 purpose: {type: string, enum: [ANIMAL_CLUE, COMMUNITY_POST, ADOPTION_PRIVATE]}
       responses:
         '201': {description: 图片已安全保存, content: {application/json: {schema: {$ref: '#/components/schemas/MediaUpload'}}}}
@@ -58,7 +58,6 @@ paths:
           content:
             image/jpeg: {schema: {type: string, format: binary}}
             image/png: {schema: {type: string, format: binary}}
-            image/webp: {schema: {type: string, format: binary}}
         '404': {$ref: '#/components/responses/NotFound'}
   /activity-areas:
     get:
