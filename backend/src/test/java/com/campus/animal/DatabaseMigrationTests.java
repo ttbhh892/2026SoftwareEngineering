@@ -4,7 +4,12 @@ import java.sql.DriverManager;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
+@Testcontainers
 class DatabaseMigrationTests {
 
     @Container
@@ -34,6 +39,9 @@ class DatabaseMigrationTests {
                         """)) {
             tables.next();
             assertEquals(8, tables.getInt(1));
+        }
+    }
+
     @Test void upgradesV1502AndMigratesEmptyDatabaseIdempotently() throws Exception {
         String url=System.getenv().getOrDefault("CAMPUS_MIGRATION_DB_URL","jdbc:tc:mysql:8.4:///campus_migration");
         String user=System.getenv().getOrDefault("CAMPUS_TEST_DB_USER","test");
@@ -47,7 +55,8 @@ class DatabaseMigrationTests {
                 statement.executeUpdate("INSERT INTO users(id,username,password_hash,nickname,status) VALUES(99001,'migration-user','test-only','migration','ACTIVE')");
             }
             var latest=Flyway.configure().dataSource(url,user,password).locations("classpath:db/migration").load();
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(2);
+            // V1503 animal tables, V1504 clue decisions, V1505 media metadata.
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(3);
             latest.validate();
             assertThat(latest.migrate().migrationsExecuted).isZero();
             try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT COUNT(*) FROM users WHERE id=99001")) {
