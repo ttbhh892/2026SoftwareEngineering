@@ -1,10 +1,4 @@
 <template>
-  <section class="hero">
-    <p class="eyebrow">可信档案 · 协同救助 · 过程可追溯</p>
-    <h1>让校园流浪动物信息不再散落</h1>
-    <p>
-      平台连接动物线索核实、喂养、救助、领养试养和社区分享，同时保护动物位置与用户隐私。
-    </p>
-    <RouterLink class="primary-action" to="/workspace">进入工作台</RouterLink>
-  </section>
+  <section class="home-hero"><div class="hero-copy"><p class="home-kicker"><span class="tiny-dot"/> 和校园里的小邻居，一起好好生活</p><h1>让每一个小生命，<br />都被温柔<span>看见。</span></h1><p class="hero-description">从一碗清水，到一次耐心的陪伴。<br />让你的善意，成为它们安心的日常。</p><div class="hero-actions"><RouterLink class="primary-action" to="/volunteer/apply">成为志愿者 →</RouterLink><RouterLink class="secondary-button" to="/workspace">我的工作台</RouterLink></div><div class="home-promise"><span>♡ 量力参与</span><span>✓ 有序协作</span><span>◎ 安心守护</span></div></div><div class="hero-art"><img src="/images/campus-kitten.png" width="1024" height="1536" alt="圆脸短爪的卡通小橘猫" fetchpriority="high" /><span class="cat-caption">今天，也想和你一起晒太阳。</span></div></section>
+  <section class="home-invitation"><div><p class="home-kicker">让关爱，慢慢成为日常</p><h2>不必无所不能，愿意参与就很好。</h2></div><RouterLink to="/volunteer/apply">找到适合你的志愿服务 →</RouterLink></section>
 </template>

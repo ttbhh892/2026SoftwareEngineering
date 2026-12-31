@@ -94,15 +94,9 @@ onMounted(() => load())
 
 <template>
   <section class="users">
-    <p class="eyebrow">管理后台 / 账号权限</p>
     <h1>账号管理</h1>
-    <form class="filters" @submit.prevent="search">
-      <input v-model="input" type="search" maxlength="40" aria-label="搜索账号" placeholder="搜索用户名或昵称" />
-      <select v-model="status" aria-label="账号状态" @change="search">
-        <option value="">全部状态</option><option value="ACTIVE">正常</option><option value="DISABLED">已禁用</option>
-      </select>
-      <button class="solid">查询</button>
-    </form>
+    <form class="account-toolbar" @submit.prevent="search"><label><span class="sr-only">搜索账号</span><input v-model="input" type="search" maxlength="40" placeholder="搜索用户名或昵称" /></label><label><span class="sr-only">账号状态</span><select v-model="status" @change="search"><option value="">全部状态</option><option value="ACTIVE">正常</option><option value="DISABLED">已禁用</option></select></label><button class="solid" :disabled="loading">查询</button><span v-if="results" class="toolbar-count">共 {{ results.total }} 个账号</span></form>
+    <div class="account-layout"><div class="account-results" :aria-busy="loading">
     <p role="status" v-if="notice">{{ notice }}</p>
     <p role="alert" v-if="failure">{{ failure }} <button @click="load()">重试</button></p>
     <p v-else-if="loading">正在查询账号…</p>
@@ -125,6 +119,7 @@ onMounted(() => load())
         <button :disabled="(results.page+1)*results.size >= results.total" @click="load(results.page + 1)">下一页</button>
       </footer>
     </div>
+    </div></div>
     <dialog ref="dialog" aria-labelledby="title" @cancel="saving && $event.preventDefault()">
       <h2 id="title">{{ mode === 'history' ? '操作历史' : action + '账号' }}</h2>
       <strong>{{ selected?.nickname }} · @{{ selected?.username }}</strong>

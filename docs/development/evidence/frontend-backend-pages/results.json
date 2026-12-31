@@ -1,0 +1,88 @@
+{
+  "timestamp": "2026-12-31T07:56:21.817Z",
+  "baseCommit": "549e9934526bb801aecb864abde9c6d8ffb44c8b",
+  "mockEnabled": false,
+  "results": [
+    {
+      "name": "真实账号与临时区域、公开动物夹具初始化",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "首页卡通猫与匿名公开列表、分页、状态筛选",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "公开详情精确int64路由、刷新与404错误页面",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "普通用户无审核入口、直接访问审核页被拦截",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "真实区域接口缺失被明确提示、提交禁用",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "真实MinIO上传预览、非法格式反馈与私密读取隔离",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "真实媒体绑定缺失返回503且线索事务回滚",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "真实本人线索列表、详情、刷新与他人访问404",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "志愿申请、管理员拒绝、本人重提与批准后资格生效",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "志愿者新建建议与管理员批准建档分离",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "关联目标分页选择、精确int64提交与批准关联",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "补充、拒绝、失效三种核实分支及原因校验",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "管理员退回与过期版本409不自动重放",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "契约夹具：提交响应丢失后复用幂等键、真实持久化仅一次",
+      "kind": "contract-fixture",
+      "passed": true
+    },
+    {
+      "name": "账号管理搜索、历史、禁用与恢复入口",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "375px主要页面无横向溢出、无脚本异常",
+      "kind": "real",
+      "passed": true
+    }
+  ],
+  "pageErrors": []
+}

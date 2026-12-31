@@ -80,6 +80,8 @@ Copy-Item .env.example .env
 
 完整目录说明、启动方式和协作约束见[技术框架 Bootstrap 说明](docs/development/bootstrap.md)。
 
+前端当前页面、真实联调结果、Issue关闭条件及接口阻塞见[前端交付与验收清单](docs/development/frontend-issue-acceptance.md)。前端可执行`npm run test:real-pages`重复页面验收；区域与媒体绑定缺口会单独记录，不将契约夹具通过视为完整MVP交付。
+
 ## 隐私与安全说明
 
 为防止动物受到伤害，平台原则上不公开动物的精确实时位置，只展示经过模糊处理的活动区域；用户的联系方式等个人信息也不直接公开。涉及受伤动物、领养人信息和敏感救助记录的内容应经过审核，并根据用户角色控制访问权限。
