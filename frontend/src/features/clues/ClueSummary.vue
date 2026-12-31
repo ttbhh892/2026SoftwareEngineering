@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import { clueStatuses, reviewDecisions, formatTime, type Clue } from './api'
+import PrivateImage from '@/components/PrivateImage.vue'
+defineProps<{ clue: Clue }>()
+</script>
+<template>
+  <span class="status-pill" :class="['CREATED_ANIMAL','LINKED'].includes(clue.status) ? 'approved' : ['REJECTED','EXPIRED'].includes(clue.status) ? 'rejected' : 'pending'">{{ clueStatuses[clue.status] }}</span>
+  <p class="preserve-text clue-description">{{ clue.appearance }}</p>
+  <dl class="compact-details"><dt>发现时间</dt><dd>{{ formatTime(clue.foundAt) }}</dd><dt>线索编号</dt><dd class="resource-id">{{ clue.id }}</dd><template v-if="clue.recommendation"><dt>核实建议</dt><dd>{{ reviewDecisions[clue.recommendation] }}</dd></template><template v-if="clue.note"><dt>处理意见</dt><dd class="preserve-text">{{ clue.note }}</dd></template></dl>
+  <RouterLink v-if="clue.animalId" class="secondary-button" :to="`/animals/${clue.animalId}`">查看动物档案 →</RouterLink>
+  <div v-if="clue.mediaIds.length" class="image-grid"><PrivateImage v-for="id in clue.mediaIds" :key="String(id)" :id="id" /></div>
+  <p v-if="clue.status === 'PENDING_SUPPLEMENT'" class="feedback">请保留相关资料，补充材料入口开放后可继续处理。</p>
+</template>
