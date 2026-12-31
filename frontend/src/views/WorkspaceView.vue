@@ -14,6 +14,5 @@ const session = useSessionStore()
     <RouterLink v-if="session.isAdmin || session.roles.includes('VOLUNTEER')" class="workspace-card" to="/reviews/clues"><span class="card-icon leaf" aria-hidden="true">⌕</span><h2>动物线索核实</h2><p>查看待核实线索、提出处理建议</p><strong>进入 →</strong></RouterLink>
     <RouterLink v-if="session.isAdmin" class="workspace-card" to="/admin/clues"><span class="card-icon" aria-hidden="true">✓</span><h2>线索最终批准</h2><p>确认建档、关联或退回核实</p><strong>进入 →</strong></RouterLink>
     <RouterLink v-if="session.isAdmin" class="workspace-card" to="/admin/volunteer-applications"><span class="card-icon" aria-hidden="true">✓</span><h2>资格审核</h2><p>处理待审核的志愿者申请</p><strong>进入 →</strong></RouterLink>
-    <RouterLink v-if="session.isAdmin" class="workspace-card" to="/admin/users"><span class="card-icon peach" aria-hidden="true">◎</span><h2>账号管理</h2><p>查询账号、管理使用状态</p><strong>进入 →</strong></RouterLink>
   </div>
 </template>

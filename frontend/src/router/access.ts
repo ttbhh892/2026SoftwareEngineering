@@ -1,5 +1,5 @@
 export function loginDestination(value: unknown): string {
   // Explicit internal routes only: never redirect to a user-provided external URL.
-  return typeof value === 'string' && ['/admin/users', '/workspace', '/volunteer/apply', '/admin/volunteer-applications', '/clues', '/clues/new', '/reviews/clues', '/admin/clues', '/media'].includes(value)
+  return typeof value === 'string' && ['/admin/users', '/workspace', '/volunteer/apply', '/admin/volunteer-applications', '/clues', '/clues/new', '/reviews/clues', '/admin/clues'].includes(value)
     ? value : '/workspace'
 }

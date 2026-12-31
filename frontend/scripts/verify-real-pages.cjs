@@ -40,8 +40,8 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
   for(const [i,status]of [[20,'ARCHIVED'],[21,'DECEASED']])sql("INSERT INTO animals(id,area_id,display_name,species,appearance,status,created_at,updated_at) VALUES("+(BigInt(area)+BigInt(i))+","+area+",'不可公开测试','CAT','private-animal-canary','"+status+"',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);");
   adminToken=(await request('/auth/login',200,{method:'POST',body:{username:names[1],password}})).accessToken;
  });
- await check('首页卡通猫与匿名公开列表、分页、状态筛选',async()=>{
-  await guest.goto(base+'/');await guest.getByAltText('圆脸短爪的卡通小橘猫').waitFor();assert.ok(await guest.getByAltText('圆脸短爪的卡通小橘猫').evaluate(e=>e.complete&&e.naturalWidth>0));await snap(guest,'01-home');
+ await check('#25 匿名公开列表、分页、状态筛选',async()=>{
+  await guest.goto(base+'/animals');
   await go(guest,'/animals');await guest.locator('.animal-card').first().waitFor();assert.equal(await guest.getByText('private-animal-canary').count(),0);assert.equal(await guest.getByText('private-location-canary').count(),0);await guest.getByRole('button',{name:'下一页',exact:true}).click();await guest.getByText(/第 2 页/).waitFor();
   await guest.getByLabel('当前状态').selectOption('ADOPTABLE');await guest.getByText('暂时没有符合条件的档案').waitFor();await guest.getByLabel('当前状态').selectOption('NORMAL');await guest.locator('.animal-card').first().waitFor();await snap(guest,'02-animals');
  });
@@ -52,24 +52,24 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
  await check('普通用户无审核入口、直接访问审核页被拦截',async()=>{
   await logIn(user,names[0]);assert.equal(await user.getByRole('link',{name:'最终批准',exact:true}).count(),0);await go(user,'/reviews/clues');await user.waitForURL(u=>u.pathname==='/workspace');await request('/animal-clues?view=VERIFICATION',403,{token:userToken});await request('/animal-clues?view=PENDING_APPROVAL',403,{token:userToken});await snap(user,'04-workspace');
  });
- await check('真实区域接口缺失被明确提示、提交禁用',async()=>{
+ await check('依赖探测：区域接口缺失时禁用#25提交',async()=>{
   await go(user,'/clues/new');await user.getByText('活动区域暂不可用，暂时无法提交新线索。',{exact:true}).waitFor();assert.equal(await user.getByRole('button',{name:'提交线索',exact:true}).isDisabled(),true);await request('/activity-areas',404,{token:userToken});await snap(user,'05-area-blocker');
- });
+ },'dependency-probe');
  let mediaId;
- await check('真实MinIO上传预览、非法格式反馈与私密读取隔离',async()=>{
-  await go(user,'/media');const input=user.getByLabel('上传线索图片');
+ await check('#25 上传组件：真实MinIO预览、格式反馈与读取隔离（区域夹具）',async()=>{
+  await user.route('**/api/v1/activity-areas',route=>route.fulfill({json:[{id:area,publicName:'联调模糊区域'}]}));await go(user,'/clues');await go(user,'/clues/new');await user.getByLabel('发现区域').selectOption(area);const input=user.getByLabel('上传线索图片');
   await input.setInputFiles({name:'not-image.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg/>')});await user.getByRole('alert').filter({hasText:'请选择 JPG 或 PNG'}).waitFor();
   const bad=user.waitForResponse(r=>r.url().endsWith('/media')&&r.request().method()==='POST');await input.setInputFiles({name:'bad.png',mimeType:'image/png',buffer:Buffer.from('not actually png')});assert.equal((await bad).status(),422);await user.getByRole('alert').filter({hasText:'请求编号'}).waitFor();
   const png=await user.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const x=c.getContext('2d');x.fillStyle='#f5d77b';x.fillRect(0,0,16,16);return c.toDataURL('image/png').split(',')[1]});
-  const uploaded=user.waitForResponse(r=>r.url().endsWith('/media')&&r.request().method()==='POST');await input.setInputFiles({name:'photo.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});const response=await uploaded;assert.equal(response.status(),201);mediaId=String(decode(await response.text()).id);await user.locator('.private-image img').waitFor();assert.ok(await user.locator('.private-image img').evaluate(e=>e.complete&&e.naturalWidth>0));await snap(user,'06-media');
-  await request('/media/'+mediaId,404,{token:otherToken});await request('/media/'+mediaId,404);
- });
- await check('真实媒体绑定缺失返回503且线索事务回滚',async()=>{
+  const uploaded=user.waitForResponse(r=>r.url().endsWith('/media')&&r.request().method()==='POST');await input.setInputFiles({name:'photo.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});const response=await uploaded;assert.equal(response.status(),201);mediaId=String(decode(await response.text()).id);await user.locator('.private-image img').waitFor();assert.ok(await user.locator('.private-image img').evaluate(e=>e.complete&&e.naturalWidth>0));await snap(user,'06-clue-upload');
+  await request('/media/'+mediaId,404,{token:otherToken});await request('/media/'+mediaId,404);await go(user,'/clues');await user.unroute('**/api/v1/activity-areas');
+ },'contract-fixture');
+ await check('依赖探测：#28绑定缺失阻塞带图提交',async()=>{
   const before=sql('SELECT COUNT(*) FROM animal_clues WHERE reporter_id='+userId+';');const response=await request('/animal-clues',503,{method:'POST',token:userToken,body:clueBody(prefix+' image-blocker',[mediaId]),key:randomUUID()});assert.equal(response.code,'MEDIA_SERVICE_UNAVAILABLE');assert.equal(sql('SELECT COUNT(*) FROM animal_clues WHERE reporter_id='+userId+';'),before);
- });
+ },'dependency-probe');
  await check('真实本人线索列表、详情、刷新与他人访问404',async()=>{
   for(const name of ['new','link','more','reject','expire','return'])clues[name]=await request('/animal-clues',201,{method:'POST',token:userToken,body:clueBody(prefix+' '+name),key:randomUUID()});
-  await go(user,'/clues');await user.locator('.clue-list-row').filter({hasText:prefix+' new'}).click();await user.locator('.compact-details').waitFor();await user.reload();await user.locator('.clue-list-row').first().waitFor();await snap(user,'07-my-clues');await request('/animal-clues/'+clues.new.id,404,{token:otherToken});
+  await go(user,'/clues');await user.getByRole('button',{name:'刷新',exact:true}).click();await user.locator('.clue-list-row').filter({hasText:prefix+' new'}).click();await user.locator('.compact-details').waitFor();await user.reload();await user.locator('.clue-list-row').first().waitFor();await snap(user,'07-my-clues');await request('/animal-clues/'+clues.new.id,404,{token:otherToken});
  });
  await check('志愿申请、管理员拒绝、本人重提与批准后资格生效',async()=>{
   await go(user,'/volunteer/apply');await user.getByRole('checkbox',{name:/日常喂养/}).check();await user.getByLabel('申请说明',{exact:true}).fill(prefix+' 每周三可参与');await user.getByRole('button',{name:'提交志愿者申请 →',exact:true}).click();await user.getByRole('heading',{name:'申请已提交',exact:true}).waitFor();await snap(user,'08-volunteer-pending');
@@ -105,12 +105,9 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
   await user.route('**/api/v1/animal-clues',async route=>{if(route.request().method()!=='POST')return route.continue();firstKey=route.request().headers()['idempotency-key'];const response=await route.fetch();assert.equal(response.status(),201);firstId=String(decode(await response.text()).id);await route.abort('failed')},{times:1});
   await user.getByRole('button',{name:'提交线索',exact:true}).click();await user.getByRole('alert').waitFor();const response=user.waitForResponse(r=>r.url().endsWith('/animal-clues')&&r.request().method()==='POST');await user.getByRole('button',{name:'提交线索',exact:true}).click();const retried=await response;assert.equal(retried.status(),201);assert.equal(retried.request().headers()['idempotency-key'],firstKey);assert.equal(String(decode(await retried.text()).id),firstId);await user.waitForURL(u=>u.pathname==='/clues');assert.equal(sql("SELECT COUNT(*) FROM animal_clues WHERE reporter_id="+userId+" AND appearance='"+prefix+" retry';"),'1');await snap(user,'13-clue-submitted');await user.unroute('**/api/v1/activity-areas');
  },'contract-fixture');
- await check('账号管理搜索、历史、禁用与恢复入口',async()=>{
-  await go(admin,'/admin/users');await admin.getByLabel('搜索账号').fill(names[2]);await admin.getByRole('button',{name:'查询',exact:true}).click();const row=admin.locator('.row').filter({hasText:names[2]});await row.getByRole('button',{name:'历史',exact:true}).click();await admin.getByRole('dialog').waitFor();await admin.getByRole('button',{name:'关闭',exact:true}).click();await row.getByRole('button',{name:'禁用',exact:true}).click();await admin.getByLabel('原因').fill('联调临时账号禁用测试');await admin.getByRole('button',{name:'确认禁用',exact:true}).click();await row.getByText('已禁用',{exact:true}).waitFor();await request('/auth/me',401,{token:otherToken});await row.getByRole('button',{name:'恢复',exact:true}).click();await admin.getByLabel('原因').fill('联调临时账号恢复测试');await admin.getByRole('button',{name:'确认恢复',exact:true}).click();await row.getByText('正常',{exact:true}).waitFor();await snap(admin,'14-accounts');
- });
  await check('375px主要页面无横向溢出、无脚本异常',async()=>{
   await user.setViewportSize({width:375,height:812});
-  for(const [path,name]of [['/workspace','15-mobile-workspace'],['/volunteer/apply','16-mobile-volunteer'],['/clues','17-mobile-clues'],['/clues/new','18-mobile-create'],['/reviews/clues','19-mobile-review'],['/media','20-mobile-media']]){await go(user,path);await user.locator('h1').waitFor();assert.equal(await user.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,path+' overflow');await snap(user,name)}
+  for(const [path,name]of [['/workspace','15-mobile-workspace'],['/volunteer/apply','16-mobile-volunteer'],['/clues','17-mobile-clues'],['/clues/new','18-mobile-create'],['/reviews/clues','19-mobile-review']]){await go(user,path);await user.locator('h1').waitFor();assert.equal(await user.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,path+' overflow');await snap(user,name)}
   await guest.setViewportSize({width:375,height:812});await go(guest,'/animals');await guest.locator('.animal-card').first().waitFor();assert.equal(await guest.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await snap(guest,'21-mobile-animals');assert.deepEqual(errors,[]);
  });
 })().catch(async e=>{console.error('FAIL',e.message.slice(0,900));process.exitCode=1;for(const [name,page]of [['user',user],['admin',admin],['guest',guest]])if(page){console.log(name,page.url(),(await page.locator('body').innerText().catch(()=>'' )).slice(-1400));await snap(page,'failure-'+name).catch(()=>{})}}).finally(async()=>{

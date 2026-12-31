@@ -18,8 +18,7 @@ services:
             interval: 5s
             timeout: 5s
             retries: 20
-        # Host-run backend needs a bridge that permits loopback port publishing.
-        networks: [data, core-db-local]
+        networks: [data]
 
     redis:
         image: redis:8.4-alpine
@@ -161,7 +160,6 @@ services:
 networks:
     edge:
     app:
-    core-db-local:
     data:
         internal: true
 

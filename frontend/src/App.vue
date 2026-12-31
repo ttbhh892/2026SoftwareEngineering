@@ -37,7 +37,7 @@ async function logout() {
     <div class="workspace-shell-body">
       <aside v-if="isWorkspace" class="workspace-sidebar" aria-label="工作空间导航">
         <p class="nav-group-title">我的空间</p>
-        <nav class="side-menu" aria-label="个人功能"><RouterLink to="/workspace"><span aria-hidden="true">▦</span>工作台</RouterLink><RouterLink to="/clues"><span aria-hidden="true">⌕</span>我的线索</RouterLink><RouterLink to="/clues/new"><span aria-hidden="true">＋</span>提供线索</RouterLink><RouterLink to="/volunteer/apply"><span aria-hidden="true">♡</span>志愿者申请</RouterLink><RouterLink to="/media"><span aria-hidden="true">▧</span>图片上传</RouterLink></nav>
+        <nav class="side-menu" aria-label="个人功能"><RouterLink to="/workspace"><span aria-hidden="true">▦</span>工作台</RouterLink><RouterLink to="/clues"><span aria-hidden="true">⌕</span>我的线索</RouterLink><RouterLink to="/clues/new"><span aria-hidden="true">＋</span>提供线索</RouterLink><RouterLink to="/volunteer/apply"><span aria-hidden="true">♡</span>志愿者申请</RouterLink></nav>
         <template v-if="session.isAdmin || session.roles.includes('VOLUNTEER')"><p class="nav-group-title">协作管理</p><nav class="side-menu" aria-label="管理功能"><RouterLink to="/reviews/clues"><span aria-hidden="true">⌕</span>线索核实</RouterLink><template v-if="session.isAdmin"><RouterLink to="/admin/clues"><span aria-hidden="true">✓</span>最终批准</RouterLink><RouterLink to="/admin/volunteer-applications"><span aria-hidden="true">♡</span>资格审核</RouterLink><RouterLink to="/admin/users"><span aria-hidden="true">◎</span>账号管理</RouterLink></template></nav></template>
       </aside>
       <main class="page-container">

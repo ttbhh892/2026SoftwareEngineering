@@ -12,7 +12,6 @@ const router = createRouter({
     { path: '/animals/:id', component: () => import('@/features/animals/AnimalDetail.vue') },
     { path: '/clues/new', component: () => import('@/features/clues/ClueCreate.vue'), meta: { requiresAuth: true } },
     { path: '/clues', component: () => import('@/features/clues/MyClues.vue'), meta: { requiresAuth: true } },
-    { path: '/media', component: () => import('@/features/media/MediaWorkspace.vue'), meta: { requiresAuth: true } },
     { path: '/reviews/clues', component: () => import('@/features/clues/ClueReview.vue'), meta: { requiresAuth: true, reviewer: true } },
     { path: '/admin/clues', component: () => import('@/features/clues/ClueReview.vue'), meta: { requiresAuth: true, admin: true, approval: true } },
     { path: '/login', name: 'login', component: LoginView },
