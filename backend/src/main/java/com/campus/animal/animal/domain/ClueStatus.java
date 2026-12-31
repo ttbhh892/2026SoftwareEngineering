@@ -1,0 +1,6 @@
+package com.campus.animal.animal.domain;
+
+public enum ClueStatus {
+    PENDING_VERIFICATION, VERIFYING, PENDING_SUPPLEMENT, PENDING_APPROVAL,
+    LINKED, CREATED_ANIMAL, REJECTED, EXPIRED
+}

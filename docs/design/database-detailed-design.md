@@ -36,12 +36,13 @@
 | 表 | 作用 | 关键字段 | 约束和索引 |
 |---|---|---|---|
 | `activity_areas` | 内部精确区域与公开模糊名称映射 | `public_name`、`geofence_ciphertext`、`privacy_level` | `idx_area_privacy(privacy_level)` |
-| `animal_clues` | 用户提交和核实的线索 | `reporter_id`、`area_id`、`animal_id`、`appearance`、`found_at`、`status`、`version` | `idx_clue_status_created(status, created_at)`；`idx_clue_area_found(area_id, found_at)` |
+| `animal_clues` | 用户提交和核实的线索 | `reporter_id`、`area_id`、`animal_id`、`appearance`、`found_at`、`status`、`version`、`reviewer_id`、`recommendation`、`target_animal_id`、`media_ids` | `idx_clue_status_created(status, created_at, id)`；`idx_clue_area_found(area_id, found_at)`；`idx_clue_reporter_created(reporter_id, created_at, id)` |
+| `animal_clue_decisions` | 追加式核实与批准证据（V1504） | `clue_id`、`operator_id`、`action`、`from_status`、`to_status`、`target_animal_id`、`reason`、`resulting_version`、`request_id`、`created_at` | 线索/操作人外键；同线索和结果版本唯一 |
 | `animals` | 可信动物档案 | `area_id`、`display_name`、`species`、`appearance`、`status`、`version` | `idx_animal_status_created(status, created_at)`；`idx_animal_area_status(area_id, status)` |
 | `animal_observations` | 动物观察和健康变化 | `animal_id`、`observer_id`、`health_summary`、`observed_at` | `idx_observation_animal_time(animal_id, observed_at)` |
 | `animal_merge_records` | 档案合并及恢复依据 | `source_animal_id`、`target_animal_id`、`operator_id`、`field_decisions`、`reason` | `idx_merge_source(source_animal_id)`；`idx_merge_target(target_animal_id)` |
 
-建议为 `animal_clues` 增加核实建议、建议目标档案、核实人和核实时间字段；管理员批准结果仍由状态、`animal_id`和审计日志共同证明。来源档案和目标档案不能相同，已归档来源不能再次作为新合并目标。
+V1503已加入核实人、建议类型与建议目标；V1504按每次决定追加核实/批准时间、操作者、原因和请求ID。待批准线索的`animal_id`为空，最终批准后才建立正式关联，数据库CHECK与外键共同约束。观察和合并表仍为后续设计；来源档案和目标档案不能相同，已归档来源不能再次作为新合并目标。
 
 ## 4. 喂养表
 
@@ -111,6 +112,7 @@
 
 | 聚合 | 主要状态 |
 |---|---|
+| 动物档案 | `NORMAL`、`RESCUING`、`RECOVERING`、`ADOPTABLE`、`TRIAL`、`ADOPTED`、`MISSING`、`DECEASED`、`ARCHIVED` |
 | 动物线索 | `PENDING_VERIFICATION`、`VERIFYING`、`PENDING_SUPPLEMENT`、`PENDING_APPROVAL`、`LINKED`、`CREATED_ANIMAL`、`REJECTED`、`EXPIRED` |
 | 喂养计划 | `DRAFT`、`CHECKING`、`CONFIRMING`、`SCHEDULED`、`WAITING_SUBSTITUTE`、`IN_PROGRESS`、`COMPLETED`、`MISSED`、`CANCELLED` |
 | 救助任务 | `WAITING`、`CLAIMED`、`IN_PROGRESS`、`PAUSED`、`PENDING_REVIEW`、`COMPLETED`、`CANCELLED` |
@@ -123,16 +125,19 @@
 
 ```text
 backend/src/main/resources/db/migration/
-├── V1__create_auth_and_audit_tables.sql
-├── V2__create_animal_tables.sql
-├── V3__create_feeding_and_rescue_tables.sql
-├── V4__create_adoption_tables.sql
-├── V5__create_community_tables.sql
-└── V6__create_outbox_idempotency_and_media_tables.sql
+├── V1000__create_auth_tables.sql
+├── V1500__create_support_tables.sql
+├── V1501__identity_sessions.sql
+├── V1502__admin_user_lookup.sql
+├── V1503__create_animal_core_tables.sql
+└── V1504__create_animal_clue_decisions.sql
 
 notification-service/src/main/resources/db/migration/
-└── V1__create_notification_tables.sql
+└── V1000__create_notification_tables.sql
 ```
+
+V1503交付#21的区域、动物与线索基础表；V1504保存#22/#23的追加式核实/批准证据。`media_ids`仅保存媒体引用ID，不替代#28的安全元数据和授权绑定。后续观察、归并、喂养和救助等表按各任务新增迁移，不复用已执行版本。
+
 
 迁移脚本提交后不得修改已经在共享环境执行过的版本，应新增后续迁移。CI使用空MySQL容器执行全部迁移，并运行约束和索引相关集成测试。
 

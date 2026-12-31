@@ -1,0 +1,156 @@
+[
+  {
+    "phase": "empty-database",
+    "path": "/animals",
+    "status": 200,
+    "body": {
+      "items": [],
+      "page": 0,
+      "size": 20,
+      "total": 0
+    }
+  },
+  {
+    "phase": "before-restart",
+    "path": "/animals?size=1&sort=createdAt,asc",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "id": 101,
+          "displayName": "Snow",
+          "species": "CAT",
+          "appearance": "White short fur",
+          "areaName": "Campus North",
+          "status": "NORMAL"
+        }
+      ],
+      "page": 0,
+      "size": 1,
+      "total": 1
+    }
+  },
+  {
+    "phase": "before-restart",
+    "path": "/animals/101",
+    "status": 200,
+    "body": {
+      "id": 101,
+      "displayName": "Snow",
+      "species": "CAT",
+      "appearance": "White short fur",
+      "areaName": "Campus North",
+      "status": "NORMAL"
+    }
+  },
+  {
+    "phase": "before-restart",
+    "path": "/animals/102",
+    "status": 404,
+    "body": {
+      "code": "NOT_FOUND",
+      "message": "资源不存在",
+      "requestId": "animal-http-smoke",
+      "details": []
+    }
+  },
+  {
+    "phase": "before-restart",
+    "path": "/animals/103",
+    "status": 404,
+    "body": {
+      "code": "NOT_FOUND",
+      "message": "资源不存在",
+      "requestId": "animal-http-smoke",
+      "details": []
+    }
+  },
+  {
+    "phase": "before-restart",
+    "path": "/animals/999",
+    "status": 404,
+    "body": {
+      "code": "NOT_FOUND",
+      "message": "资源不存在",
+      "requestId": "animal-http-smoke",
+      "details": []
+    }
+  },
+  {
+    "phase": "before-restart",
+    "path": "/animals?status=ARCHIVED",
+    "status": 200,
+    "body": {
+      "items": [],
+      "page": 0,
+      "size": 20,
+      "total": 0
+    }
+  },
+  {
+    "phase": "before-restart",
+    "path": "/animals?status=DECEASED",
+    "status": 200,
+    "body": {
+      "items": [],
+      "page": 0,
+      "size": 20,
+      "total": 0
+    }
+  },
+  {
+    "phase": "before-restart",
+    "path": "/animals?size=101",
+    "status": 400,
+    "body": {
+      "code": "INVALID_REQUEST",
+      "message": "分页或排序参数不合法",
+      "requestId": "animal-http-smoke",
+      "details": []
+    }
+  },
+  {
+    "phase": "before-restart",
+    "path": "/animals?sort=id,desc",
+    "status": 400,
+    "body": {
+      "code": "INVALID_REQUEST",
+      "message": "分页或排序参数不合法",
+      "requestId": "animal-http-smoke",
+      "details": []
+    }
+  },
+  {
+    "phase": "after-restart",
+    "path": "/animals/101",
+    "status": 200,
+    "body": {
+      "id": 101,
+      "displayName": "Snow",
+      "species": "CAT",
+      "appearance": "White short fur",
+      "areaName": "Campus North",
+      "status": "NORMAL"
+    }
+  },
+  {
+    "phase": "after-restart",
+    "path": "/animals",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "id": 101,
+          "displayName": "Snow",
+          "species": "CAT",
+          "appearance": "White short fur",
+          "areaName": "Campus North",
+          "status": "NORMAL"
+        }
+      ],
+      "page": 0,
+      "size": 20,
+      "total": 1
+    }
+  }
+]
