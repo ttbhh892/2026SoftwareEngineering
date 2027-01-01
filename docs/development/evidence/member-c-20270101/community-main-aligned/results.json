@@ -1,0 +1,51 @@
+{
+  "timestamp": "2027-01-01T13:10:10.478Z",
+  "specBaseline": "1ecd8b6fe41970bcfa154729b81ff275a861cb45",
+  "scopeIssue": 51,
+  "productionMocks": false,
+  "externalIntegrationCompleted": false,
+  "note": "Real backend dependency guards and isolated browser contract doubles are reported separately. No claim of B/D real integration.",
+  "results": [
+    {
+      "name": "真实后端声明依赖缺失，不开放无动物发布",
+      "kind": "real-dependency-guard",
+      "passed": true
+    },
+    {
+      "name": "真实匿名与关注筛选授权",
+      "kind": "real-dependency-guard",
+      "passed": true
+    },
+    {
+      "name": "真实页面在动物/媒体未接通时禁用发布和上传",
+      "kind": "real-dependency-guard",
+      "passed": true
+    },
+    {
+      "name": "契约页面：必选动物、真实字段的图片和救助关联提交",
+      "kind": "contract-double",
+      "passed": true
+    },
+    {
+      "name": "契约页面：编辑保留原关联、移除图片并取消补充关联",
+      "kind": "contract-double",
+      "passed": true
+    },
+    {
+      "name": "契约页面：409停止重试并要求重新加载",
+      "kind": "contract-double",
+      "passed": true
+    },
+    {
+      "name": "契约页面：关注与取消关注、只看关注筛选",
+      "kind": "contract-double",
+      "passed": true
+    },
+    {
+      "name": "契约页面：375px发布、关注和信息流无横向溢出",
+      "kind": "contract-double",
+      "passed": true
+    }
+  ],
+  "pageErrors": []
+}

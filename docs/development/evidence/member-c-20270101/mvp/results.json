@@ -1,0 +1,100 @@
+{
+  "timestamp": "2027-01-01T12:33:00.100Z",
+  "baseCommit": "1ecd8b6fe41970bcfa154729b81ff275a861cb45",
+  "mockEnabled": false,
+  "scopeIssues": [
+    25,
+    26
+  ],
+  "blockers": [
+    {
+      "issue": 26,
+      "dependency": 28,
+      "code": "REVIEWER_MEDIA_404",
+      "detail": "待批准线索的有权管理员无法读取附件，返回404；需D与B提供按业务对象授权读取"
+    }
+  ],
+  "results": [
+    {
+      "name": "真实账号与临时区域、公开动物夹具初始化",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 匿名公开列表、分页、状态筛选",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "公开详情精确int64路由、刷新与404错误页面",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "普通用户无审核入口、直接访问审核页被拦截",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 真实公开区域接口与线索表单可用",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 真实上传组件、格式反馈与私密预览",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 无替身：真实区域、上传、带图提交与本人详情",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "真实本人线索列表、详情、刷新与他人访问404",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "志愿申请、管理员拒绝、本人重提与批准后资格生效",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#26 带图审核可见性核对（失败则记录依赖阻塞）",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "志愿者新建建议与管理员批准建档分离",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "关联目标分页选择、精确int64提交与批准关联",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "补充、拒绝、失效三种核实分支及原因校验",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "管理员退回与过期版本409不自动重放",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 真实区域与写入：响应丢失后幂等重试",
+      "kind": "real-network-fault",
+      "passed": true
+    },
+    {
+      "name": "375px主要页面无横向溢出、无脚本异常",
+      "kind": "real",
+      "passed": true
+    }
+  ],
+  "pageErrors": []
+}

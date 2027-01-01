@@ -8,6 +8,13 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', name: 'home', component: HomeView },
+    { path: '/community', component: () => import('@/features/community/CommunityFeed.vue') },
+    { path: '/community/mine', component: () => import('@/features/community/CommunityFeed.vue'), meta: { requiresAuth: true } },
+    { path: '/community/follows', component: () => import('@/features/community/AnimalFollows.vue'), meta: { requiresAuth: true } },
+    { path: '/community/new', component: () => import('@/features/community/PostEditor.vue'), meta: { requiresAuth: true } },
+    { path: '/community/:id/edit', component: () => import('@/features/community/PostEditor.vue'), meta: { requiresAuth: true } },
+    { path: '/community/:id/history', component: () => import('@/features/community/PostHistory.vue'), meta: { requiresAuth: true } },
+    { path: '/community/:id', component: () => import('@/features/community/PostDetail.vue') },
     { path: '/rescue/new', component: () => import('@/features/rescue/RescueWorkspace.vue'), meta: { requiresAuth: true } },
     { path: '/rescue/clues', component: () => import('@/features/rescue/RescueWorkspace.vue'), meta: { requiresAuth: true } },
     { path: '/rescue/review', component: () => import('@/features/rescue/RescueWorkspace.vue'), meta: { requiresAuth: true, reviewer: true } },

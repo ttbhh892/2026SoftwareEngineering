@@ -1,3 +1,5 @@
+> 历史记录（2026-12-31）。#28后续已合入，最新区域/图片接口与Issue状态见[2027-01-01复核](member-c-issue-review-20270101.md)。
+
 # 成员C：#25、#26前端交付与验收
 
 核对日期：2026-12-31。分支：`feature/frontend-backend-pages`。基线：`549e9934526bb801aecb864abde9c6d8ffb44c8b`。

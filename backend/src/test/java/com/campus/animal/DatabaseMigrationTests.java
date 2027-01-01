@@ -33,8 +33,8 @@ class DatabaseMigrationTests {
                 statement.executeUpdate("INSERT INTO users(id,username,password_hash,nickname,status) VALUES(99001,'migration-user','test-only','migration','ACTIVE')");
             }
             var latest=Flyway.configure().dataSource(url,user,password).locations("classpath:db/migration").load();
-            // V1503 through V1507, including rescue intake and media target constraint upgrade.
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(5);
+            // V1503 through V1509: main rescue intake plus the two community migrations.
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(7);
             latest.validate();
             assertThat(latest.migrate().migrationsExecuted).isZero();
             try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT COUNT(*) FROM users WHERE id=99001")) {
