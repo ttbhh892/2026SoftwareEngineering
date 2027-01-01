@@ -80,8 +80,12 @@ Copy-Item .env.example .env
 
 完整目录说明、启动方式和协作约束见[技术框架 Bootstrap 说明](docs/development/bootstrap.md)。
 
-成员C最新Issue状态、#25/#26真实带图复核及后续条件见[2027-01-01核对记录](docs/development/member-c-issue-review-20270101.md)；按当前main规约补齐的#51社区见[社区实现与边界](docs/development/community-51.md)。`npm run test:real-pages`会显式报告当前#26附件读取阻塞；`npm run test:community`分别验证真实依赖保护与独立契约页面，不代表B/D真实全链路通过。旧[前端交付清单](docs/development/frontend-issue-acceptance.md)及[原PR概述](docs/development/pr-25-26.md)保留为历史记录。
+成员C最新Issue状态、#25/#26真实带图复核及后续条件见[2027-01-01核对记录](docs/development/member-c-issue-review-20270101.md)；按当前main规约补齐的#51社区见[社区实现与边界](docs/development/community-51.md)。同步main后的`npm run test:real-pages`已通过16组检查，原#26附件404阻塞解除；`npm run test:community`分别验证真实依赖保护与独立契约页面，不代表B/D真实全链路通过。旧[前端交付清单](docs/development/frontend-issue-acceptance.md)及[原PR概述](docs/development/pr-25-26.md)保留为历史记录。
 
 ## 隐私与安全说明
 
 为防止动物受到伤害，平台原则上不公开动物的精确实时位置，只展示经过模糊处理的活动区域；用户的联系方式等个人信息也不直接公开。涉及受伤动物、领养人信息和敏感救助记录的内容应经过审核，并根据用户角色控制访问权限。
+
+动物线索媒体核实与救助功能当前开发记录：[animalquery：#22/#39](docs/development/animalquery-ready-issues.md)。
+
+PR #74本轮同步main、迁移编号修正与最新验收见[同步记录](docs/development/pr74-main-sync.md)。

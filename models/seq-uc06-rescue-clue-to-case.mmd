@@ -1,30 +1,33 @@
 sequenceDiagram
-    title UC-06 救助线索核实并建立救助事件
+    title UC-06 救助线索核实、评估并建立事件（#39）
     autonumber
     actor U as 注册用户
-    actor V as 志愿者
+    actor V as 志愿者或管理员
     participant UI as Web界面
-    participant API as 救助管理API
-    participant DB as 救助数据存储
-    participant N as 通知服务
-
-    U->>UI: 提交事件、区域、照片和紧急程度
-    UI->>API: POST /rescue-clues
-    API->>DB: 保存待核实救助线索
-    DB-->>API: clueId
-    API-->>UI: 201 线索已提交
-    V->>UI: 领取线索并完成现场核实
-    UI->>API: POST /rescue-clues/{id}/assess
-    API->>DB: 检查志愿者身份和重复事件
-    alt 线索重复、虚假或已失效
-        DB-->>API: 无需建立新事件
-        API->>DB: 保存取消原因
-        API-->>UI: 200 线索已关闭
-    else 线索有效
-        V->>UI: 提交现场情况、紧急度和建议措施
-        UI->>API: POST /rescue-clues/{id}/convert-to-case
-        API->>DB: 事务创建救助事件和初次评估
-        DB-->>API: caseId
-        API->>N: 通知具备相应能力的志愿者
-        API-->>UI: 201 待分派救助事件
+    participant API as RescueService
+    participant A as RescueAnimalPort
+    participant DB as MySQL
+    U->>UI: 提交区域、现场情况与安全图片
+    UI->>API: POST /rescue-clues + Idempotency-Key
+    API->>DB: 事务写线索、媒体绑定、幂等、审计及Outbox
+    API-->>UI: 201 clueId（PENDING_VERIFICATION）
+    V->>UI: 现场核实并填写依据
+    UI->>API: POST /rescue-clues/{id}/verify + version
+    API->>DB: 锁线索，校验身份/状态/版本，记录核实人
+    alt 重复、虚假或已失效
+        API->>DB: 保存DUPLICATE/REJECTED/EXPIRED及依据
+        API-->>UI: 200 StatusResult
+    else 有效线索
+        API->>DB: 更新为VERIFIED，追加审计和Outbox
+        V->>UI: 填写紧急度、现场事实与建议措施
+        UI->>API: POST /rescue-clues/{id}/assess + version
+        API->>DB: 校验核实人或管理员，保存评估，状态ASSESSED
+        UI->>API: POST /rescue-clues/{id}/convert-to-case + version
+        API->>DB: 锁线索并重新校验媒体绑定
+        API->>A: 关联可用动物或明确种类与外观后建档
+        A->>DB: 同事务读取/写入动物
+        API->>DB: 创建PENDING_DISPATCH事件，线索CONVERTED，审计及Outbox
+        Note over API,DB: 任一步失败整体回滚；并发转换仅一次成功
+        API-->>UI: 201 caseId
     end
+    Note over UI,DB: 公开事件脱敏；救助照片及私密位置只供授权人员读取

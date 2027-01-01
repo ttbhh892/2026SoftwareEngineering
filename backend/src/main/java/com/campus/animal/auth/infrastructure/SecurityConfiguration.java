@@ -61,7 +61,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/auth/refresh").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/animals", "/api/v1/animals/{id}",
-                                "/api/v1/activity-areas").permitAll()
+                                "/api/v1/activity-areas", "/api/v1/rescue-cases", "/api/v1/rescue-cases/{id}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/media/{id}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/community/posts", "/api/v1/community/posts/{id}",
                                 "/api/v1/community/posts/capabilities").permitAll()

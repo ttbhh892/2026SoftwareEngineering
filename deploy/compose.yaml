@@ -103,6 +103,7 @@ services:
             RABBITMQ_HOST: rabbitmq
             RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-campus-rabbit}
             RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-change-me-rabbit}
+            RESCUE_PRIVATE_KEY: ${RESCUE_PRIVATE_KEY:-}
             MINIO_ENDPOINT: http://minio:9000
             MINIO_ROOT_USER: ${MINIO_ROOT_USER:-campus-minio}
             MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change-me-minio}

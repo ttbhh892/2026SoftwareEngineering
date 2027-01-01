@@ -317,6 +317,10 @@ MVP尚未实现独立claim接口时，review可在同事务以CAS完成“领取
 
 已有契约覆盖create case、create task及任务动作。现场核实评估、医疗安置、资源、事件结案重开和多数查询均须补契约。不要将“注册用户提交救助线索”直接接到仅允许志愿者/管理员的create case入口。
 
+**#39落地补充（2027-01-01）：** 当前实现由`RescueService`编排提交、核实、评估和事件转换，`RescueRepository`负责本模块数据库读取与行锁。`/rescue-clues/{id}/verify`记录核实决定，`/assess`保存现场评估并进入ASSESSED，`/convert-to-case`才创建待分派事件；三步均检查version。首次核实原子记录核实人，后续评估/转换限该核实人或管理员。独立领取与任务协作不在本轮提供。
+
+动物关联或新建经`animal.api.RescueAnimalPort`完成；事件、动物、线索状态、审计及Outbox同事务。详细位置和联系方式通过`RESCUE_PRIVATE_KEY`加密，公开事件只提供脱敏进展；救助附件通过业务授权端口读取，不随事件公开。当前查询先开放事件负责人/管理员的必要私密视图，后续#40扩展任务参与者授权。数据库迁移为V1507，实现/测试说明见[验收记录](../development/animalquery-ready-issues.md)。
+
 ### 6.3 状态机与多人并发
 
 | 状态 | 动作 | 目标/行为 |

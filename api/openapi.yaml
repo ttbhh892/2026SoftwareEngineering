@@ -14,6 +14,7 @@ tags:
     description: 动物线索核实与公开档案
   - name: Feeding
   - name: Rescue
+    description: 救助线索核实、现场评估与脱敏事件查询
   - name: Adoption
   - name: Community
   - name: Moderation
@@ -35,7 +36,7 @@ paths:
               required: [file, purpose]
               properties:
                 file: {type: string, format: binary, description: JPEG或PNG图片，最大10 MiB}
-                purpose: {type: string, enum: [ANIMAL_CLUE, COMMUNITY_POST, ADOPTION_PRIVATE]}
+                purpose: {type: string, enum: [ANIMAL_CLUE, RESCUE_CLUE, COMMUNITY_POST, ADOPTION_PRIVATE]}
       responses:
         '201': {description: 图片已安全保存, content: {application/json: {schema: {$ref: '#/components/schemas/MediaUpload'}}}}
         '401': {$ref: '#/components/responses/Unauthorized'}
@@ -459,19 +460,284 @@ paths:
       responses:
         '200': {description: 已完成, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
         '409': {$ref: '#/components/responses/Conflict'}
-  /rescue-cases:
+  /rescue-clues:
     post:
-      tags: [Rescue]
-      summary: 建立救助事件
-      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      tags:
+      - Rescue
+      operationId: submitRescueClue
+      summary: 提交待核实救助线索
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceRef'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          description: 私密字段存储未配置，提交回滚
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/RescueCaseCreate'}
+            schema:
+              $ref: '#/components/schemas/RescueClueSubmit'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+    get:
+      tags:
+      - Rescue
+      operationId: listRescueClues
+      summary: 查询本人线索或授权核实队列
       responses:
-        '201': {description: 已创建, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
-        '403': {$ref: '#/components/responses/Forbidden'}
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RescueCluePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - name: view
+        in: query
+        schema:
+          type: string
+          enum:
+          - MINE
+          - VERIFICATION
+          default: MINE
+  /rescue-clues/{id}:
+    get:
+      tags:
+      - Rescue
+      operationId: getRescueClue
+      summary: 本人、当前核实人或管理员读取线索详情
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RescueClue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+  /rescue-clues/{id}/verify:
+    post:
+      tags:
+      - Rescue
+      operationId: verifyRescueClue
+      summary: 现场核实并记录依据
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescueVerification'
+  /rescue-clues/{id}/assess:
+    post:
+      tags:
+      - Rescue
+      operationId: assessRescueClue
+      summary: 核实人评估紧急程度与措施
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescueAssessmentInput'
+  /rescue-clues/{id}/convert-to-case:
+    post:
+      tags:
+      - Rescue
+      operationId: convertRescueClue
+      summary: 从已评估线索建立待分派事件
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceRef'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescueConversion'
+  /rescue-cases:
+    post:
+      tags:
+      - Rescue
+      operationId: createRescueCase
+      summary: 志愿者或管理员为已核实动物建立事件
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceRef'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescueCaseCreate'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      description: 保留既有接口：summary作为现场评估依据。来自待核实队列的线索使用convert-to-case，必须先核实、评估，不跳过线索状态。
+    get:
+      tags:
+      - Rescue
+      operationId: listRescueCases
+      summary: 查询公开救助进展
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RescueCasePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/RescueCaseStatus'
+  /rescue-cases/{id}:
+    get:
+      tags:
+      - Rescue
+      operationId: getRescueCase
+      summary: 查询事件详情；管理员和具备资格的事件负责人可见现场私密信息
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RescueCaseDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      security: []
   /rescue-cases/{id}/tasks:
     post:
       tags: [Rescue]
@@ -1175,6 +1441,302 @@ components:
         animalCondition: {type: string, maxLength: 500}
         mediaIds: {type: array, items: {type: integer, format: int64}}
         version: {type: integer, minimum: 0}
+    RescueClueSubmit:
+      type: object
+      required:
+      - areaId
+      - summary
+      properties:
+        areaId:
+          type: integer
+          format: int64
+          minimum: 1
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: \S
+        preciseLocation:
+          type: string
+          maxLength: 500
+          description: 选填，按线索绑定加密保存，仅本人及授权核实人员读取
+        contact:
+          type: string
+          maxLength: 200
+          description: 选填，不进入公开事件、审计或通知载荷
+        mediaIds:
+          type: array
+          maxItems: 9
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+    RescueVerification:
+      type: object
+      required:
+      - decision
+      - reason
+      - version
+      properties:
+        decision:
+          type: string
+          enum:
+          - VALID
+          - REJECT
+          - EXPIRE
+          - DUPLICATE
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: \S
+        version:
+          type: integer
+          minimum: 0
+    RescueUrgency:
+      type: string
+      enum:
+      - LOW
+      - MEDIUM
+      - HIGH
+      - CRITICAL
+    RescueAssessment:
+      type: object
+      required:
+      - urgency
+      - facts
+      - measures
+      properties:
+        urgency:
+          $ref: '#/components/schemas/RescueUrgency'
+        facts:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: \S
+        measures:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: \S
+    RescueAssessmentInput:
+      allOf:
+      - $ref: '#/components/schemas/RescueAssessment'
+      - type: object
+        required:
+        - version
+        properties:
+          version:
+            type: integer
+            minimum: 0
+    RescueConversion:
+      type: object
+      required:
+      - version
+      properties:
+        animalId:
+          type: integer
+          format: int64
+          minimum: 1
+        species:
+          type: string
+          enum:
+          - CAT
+          - DOG
+          - OTHER
+        appearance:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: \S
+        displayName:
+          type: string
+          maxLength: 100
+        version:
+          type: integer
+          minimum: 0
+      description: 仅当前核实人或管理员。animalId与新建字段二选一；新建必填species和appearance。新建动物初始RESCUING。旧版本或重复转事件409。
+      oneOf:
+      - required:
+        - animalId
+        not:
+          anyOf:
+          - required:
+            - species
+            properties:
+              species: {}
+          - required:
+            - appearance
+            properties:
+              appearance: {}
+          - required:
+            - displayName
+            properties:
+              displayName: {}
+      - required:
+        - species
+        - appearance
+        not:
+          required:
+          - animalId
+          properties:
+            animalId: {}
+    RescueCaseStatus:
+      type: string
+      enum:
+      - PENDING_ASSESSMENT
+      - PENDING_DISPATCH
+      - IN_PROGRESS
+      - WAITING_EXTERNAL
+      - MEDICAL
+      - RECOVERING
+      - RESOLVED
+      - CANCELLED
+      - REOPENED
+    RescuePrivateDetails:
+      type: object
+      required: []
+      properties:
+        preciseLocation:
+          type: string
+          nullable: true
+        contact:
+          type: string
+          nullable: true
+    RescueClue:
+      type: object
+      required:
+      - id
+      - areaId
+      - areaName
+      - summary
+      - status
+      - version
+      - mediaIds
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        areaId:
+          type: integer
+          format: int64
+          minimum: 1
+        areaName:
+          type: string
+        summary:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING_VERIFICATION
+          - VERIFIED
+          - ASSESSED
+          - CONVERTED
+          - REJECTED
+          - EXPIRED
+          - DUPLICATE
+        version:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+          nullable: true
+        mediaIds:
+          type: array
+          maxItems: 9
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        privateDetails:
+          $ref: '#/components/schemas/RescuePrivateDetails'
+        assessment:
+          type: object
+          required:
+          - urgency
+          - facts
+          - measures
+          properties:
+            urgency:
+              $ref: '#/components/schemas/RescueUrgency'
+            facts:
+              type: string
+              minLength: 1
+              maxLength: 1000
+              pattern: \S
+            measures:
+              type: string
+              minLength: 1
+              maxLength: 1000
+              pattern: \S
+          nullable: true
+        caseId:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+    RescueCasePublic:
+      type: object
+      required:
+      - id
+      - animalId
+      - urgency
+      - summary
+      - status
+      - version
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        animalId:
+          type: integer
+          format: int64
+          minimum: 1
+        urgency:
+          $ref: '#/components/schemas/RescueUrgency'
+        summary:
+          type: string
+          description: 公开固定进展文案，不复制未经处理的现场自由文本
+        status:
+          $ref: '#/components/schemas/RescueCaseStatus'
+        version:
+          type: integer
+          minimum: 0
+    RescueCaseDetail:
+      allOf:
+      - $ref: '#/components/schemas/RescueCasePublic'
+      - type: object
+        properties:
+          assessment:
+            $ref: '#/components/schemas/RescueAssessment'
+          sourceClue:
+            $ref: '#/components/schemas/RescueClue'
+    RescueCluePage:
+      allOf:
+      - $ref: '#/components/schemas/PageBase'
+      - type: object
+        required:
+        - items
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/RescueClue'
+    RescueCasePage:
+      allOf:
+      - $ref: '#/components/schemas/PageBase'
+      - type: object
+        required:
+        - items
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/RescueCasePublic'
     RescueCaseCreate:
       type: object
       required: [animalId, urgency, summary]
@@ -1270,7 +1832,7 @@ components:
         content: {type: string}
         topics: {type: array, items: {type: string}}
         mediaIds: {type: array, items: {type: integer, format: int64}}
-        animalId: {type: integer, format: int64, nullable: true, description: 新发布必有值；仅V1507历史遗留记录允许为空}
+        animalId: {type: integer, format: int64, nullable: true, description: 新发布必有值；仅升级遗留记录可能为空}
         referenceType: {type: string, nullable: true}
         referenceId: {type: integer, format: int64, nullable: true}
         visibility: {type: string}

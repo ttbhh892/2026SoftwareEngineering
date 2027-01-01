@@ -158,7 +158,10 @@ class CommunityIntegrationTests {
         when(mediaPort.available()).thenReturn(true);
         var owner=actor();var image=new HashMap<>(create("带图与救助关联"));image.put("mediaIds",List.of(123L));image.put("rescueEventId",7L);
         long id=call("POST","/api/v1/community/posts",image,owner.token,UUID.randomUUID().toString(),201).get("id").asLong();
-        assertThat(mediaAccess.canRead(null,id,123L)).isTrue();assertThat(mediaAccess.canRead(null,id,124L)).isFalse();
+        assertThat(mediaAccess.canRead(null,id,123L)).isTrue();
+        var visibility=(com.campus.animal.support.api.MediaVisibilityPort)mediaAccess;
+        assertThat(visibility.canReadPublic("COMMUNITY_POST",id)).isTrue();
+        assertThat(visibility.canReadPublic("RESCUE_CLUE",id)).isFalse();assertThat(mediaAccess.canRead(null,id,124L)).isFalse();
         verify(mediaPort).replaceBindings(any(),eq(id),eq(List.of(123L)));
         call("PUT","/api/v1/community/posts/"+id,Map.of("content","更换图片并取消补充关联","topics",List.of(),"mediaIds",List.of(124L),"clearExtraReference",true,"version",0),owner.token,null,200);
         assertThat(mediaAccess.canRead(null,id,123L)).isFalse();assertThat(mediaAccess.canRead(null,id,124L)).isTrue();
@@ -168,7 +171,7 @@ class CommunityIntegrationTests {
         assertThat(history.get("items").get(1).get("mediaIds").get(0).asLong()).isEqualTo(123L);
         assertThat(history.get("items").get(1).get("referenceType").asText()).isEqualTo("RESCUE");
         call("DELETE","/api/v1/community/posts/"+id+"?version=1",null,owner.token,null,200);
-        assertThat(mediaAccess.canRead(null,id,124L)).isFalse();verify(mediaPort).replaceBindings(any(),eq(id),eq(List.of()));
+        assertThat(mediaAccess.canRead(null,id,124L)).isFalse();assertThat(visibility.canReadPublic("COMMUNITY_POST",id)).isFalse();verify(mediaPort).replaceBindings(any(),eq(id),eq(List.of()));
         var wrong=new HashMap<>(create("wrong"));wrong.put("animalId",999L);wrong.put("rescueEventId",7L);
         call("POST","/api/v1/community/posts",wrong,owner.token,UUID.randomUUID().toString(),400);
         assertThat(db.queryForObject("SELECT COUNT(*) FROM community_posts WHERE author_id=?",Integer.class,owner.id)).isEqualTo(1);

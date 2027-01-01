@@ -1,0 +1,21 @@
+MySQL 8.4.0 + real native MinIO RELEASE.2025-09-07T16-13-09Z
+JDK 18 (release 17)
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.169 s -- in com.campus.animal.animal.AnimalDomainTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.52 s -- in com.campus.animal.AnimalIntegrationTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.503 s -- in com.campus.animal.AnimalMediaIntegrationTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.257 s -- in com.campus.animal.DatabaseMigrationTests
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.963 s -- in com.campus.animal.MemberAIntegrationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.940 s -- in com.campus.animal.ModularityTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.413 s -- in com.campus.animal.RealMediaWorkflowTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.424 s -- in com.campus.animal.RescueIntegrationTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.032 s -- in com.campus.animal.support.media.ImageSanitizerTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.134 s -- in com.campus.animal.support.media.MediaIntegrationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.242 s -- in com.campus.animal.support.media.MediaServiceTests
+[INFO] Tests run: 55, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.072 s -- in com.campus.animal.notification.api.EventEnvelopeTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+Frontend: 28 tests passed; vue-tsc and vite production build passed.
+OpenAPI: valid, 33 non-blocking warnings.
+Browser: Edge + Chrome; real image upload and privacy checks passed.
+HTTP smoke: 12 requests including application restart passed.

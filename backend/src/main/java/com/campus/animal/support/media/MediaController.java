@@ -32,7 +32,7 @@ class MediaController {
 
     @GetMapping("/{id}")
     ResponseEntity<byte[]> read(@PathVariable long id, @AuthenticationPrincipal CurrentUser user) {
-        var result = media.read(id, user == null ? null : user.userId());
+        var result = media.readForActor(id, user);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(result.mimeType()))
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
                 .body(result.bytes());

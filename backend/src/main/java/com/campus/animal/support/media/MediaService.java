@@ -25,7 +25,7 @@ class MediaService {
 
     MediaUpload upload(long userId, String purpose, MultipartFile file) {
         if (!purpose.equals("ANIMAL_CLUE") && !purpose.equals("COMMUNITY_POST")
-                && !purpose.equals("ADOPTION_PRIVATE")) {
+                && !purpose.equals("ADOPTION_PRIVATE") && !purpose.equals("RESCUE_CLUE")) {
             throw new BusinessException("INVALID_PURPOSE", "图片用途无效", HttpStatus.UNPROCESSABLE_ENTITY);
         }
         if (file.isEmpty()) throw new BusinessException("INVALID_IMAGE", "图片为空", HttpStatus.UNPROCESSABLE_ENTITY);
@@ -67,6 +67,10 @@ class MediaService {
     }
 
     MediaContent read(long id, Long userId) {
+        return readForActor(id,userId==null?null:new com.campus.animal.support.api.CurrentUser(userId,java.util.Set.of()));
+    }
+    MediaContent readForActor(long id, com.campus.animal.support.api.CurrentUser actor) {
+        Long userId=actor==null?null:actor.userId();
         var media = db.query("SELECT owner_id, object_key, mime_type, purpose FROM media_files WHERE id = ? AND status = 'READY'",
                 (rs, rowNum) -> new MediaRow(rs.getLong("owner_id"), rs.getString("object_key"),
                         rs.getString("mime_type"), rs.getString("purpose")), id);
@@ -75,13 +79,14 @@ class MediaService {
         }
         MediaRow row = media.get(0);
         boolean owner = userId != null && row.ownerId() == userId;
-        boolean publicClue = false;
-        if (!owner && row.purpose().equals("ANIMAL_CLUE")) {
-            var bindings = db.query("SELECT target_id FROM media_bindings WHERE media_id = ? AND target_type = 'ANIMAL_CLUE'",
-                    (rs, n) -> rs.getLong("target_id"), id);
-            publicClue = !bindings.isEmpty() && visibility.getObject().canReadPublic("ANIMAL_CLUE", bindings.get(0));
+        boolean allowed=owner;
+        if(!allowed) {
+            var bindings=db.query("SELECT target_type,target_id FROM media_bindings WHERE media_id=?",
+                (rs,n)->new Object[]{rs.getString(1),rs.getLong(2)},id);
+            allowed=bindings.stream().anyMatch(binding->visibility.orderedStream().anyMatch(policy->
+                policy.canReadPublic((String)binding[0],(Long)binding[1]) || actor!=null && policy.canReadAuthenticated(actor,(String)binding[0],(Long)binding[1])));
         }
-        if (!owner && !publicClue) throw new BusinessException("NOT_FOUND", "资源不存在", HttpStatus.NOT_FOUND);
+        if (!allowed) throw new BusinessException("NOT_FOUND", "资源不存在", HttpStatus.NOT_FOUND);
         return new MediaContent(objects.get(row.key()), row.mimeType());
     }
 

@@ -28,6 +28,7 @@ async function logout() {
         <RouterLink to="/">首页</RouterLink>
         <RouterLink to="/animals">动物档案</RouterLink>
         <RouterLink to="/community">校园社区</RouterLink>
+        <RouterLink to="/rescue/cases">救助进展</RouterLink>
         <RouterLink v-if="!session.isAuthenticated" to="/login">登录</RouterLink>
         <RouterLink v-if="!session.isAuthenticated" to="/register">注册</RouterLink>
         <RouterLink v-if="session.isAuthenticated && !isWorkspace" to="/workspace">工作台</RouterLink>

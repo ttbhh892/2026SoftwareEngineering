@@ -4,7 +4,7 @@ import type { ApiId } from '@/api/auth'
 import { mediaApi, imageError } from '@/features/media/api'
 import { describeError } from '@/api/errors'
 import PrivateImage from './PrivateImage.vue'
-const props = withDefaults(defineProps<{ modelValue: ApiId[]; disabled?: boolean; limit?: number }>(), { limit: 9 })
+const props = withDefaults(defineProps<{ modelValue: ApiId[]; disabled?: boolean; limit?: number; purpose?: 'ANIMAL_CLUE' | 'RESCUE_CLUE' }>(), { limit: 9, purpose: 'ANIMAL_CLUE' })
 const emit = defineEmits<{ 'update:modelValue': [ids: ApiId[]]; busy: [busy: boolean] }>()
 const busy = ref(false), error = ref(''), progress = ref('')
 async function choose(event: Event) {
@@ -19,7 +19,7 @@ async function choose(event: Event) {
   try {
     for (const [index, file] of files.entries()) {
       progress.value = `正在上传 ${index + 1} / ${files.length}`
-      const result = await mediaApi.upload(file); ids.push(result.id); emit('update:modelValue', [...ids])
+      const result = await mediaApi.upload(file, props.purpose); ids.push(result.id); emit('update:modelValue', [...ids])
     }
   } catch (e) { error.value = describeError(e) }
   finally { busy.value = false; emit('busy', false); progress.value = '' }

@@ -1,0 +1,27 @@
+stateDiagram-v2
+    state "线索（#39）" as clues {
+        [*] --> PENDING_VERIFICATION
+        PENDING_VERIFICATION --> VERIFIED : 核实有效并记录依据
+        PENDING_VERIFICATION --> REJECTED : 不属实
+        PENDING_VERIFICATION --> EXPIRED : 失效
+        PENDING_VERIFICATION --> DUPLICATE : 重复
+        VERIFIED --> ASSESSED : 当前核实人/管理员记录紧急度、事实、措施
+        ASSESSED --> CONVERTED : 锁定版本、校验媒体、关联或建档、创建事件
+    }
+    state "事件（#39建初态；后续任务推进）" as cases {
+        [*] --> PENDING_DISPATCH : 独立评估完成
+        PENDING_ASSESSMENT --> PENDING_DISPATCH : 评估完成
+        PENDING_DISPATCH --> IN_PROGRESS : #40/#41分派执行
+        IN_PROGRESS --> WAITING_EXTERNAL : 等待外援
+        WAITING_EXTERNAL --> IN_PROGRESS : 外援到位
+        IN_PROGRESS --> MEDICAL : #42医疗
+        MEDICAL --> RECOVERING
+        IN_PROGRESS --> RECOVERING
+        RECOVERING --> RESOLVED
+        IN_PROGRESS --> RESOLVED
+        PENDING_DISPATCH --> CANCELLED
+        IN_PROGRESS --> CANCELLED
+        RESOLVED --> REOPENED : #42情况复发
+        REOPENED --> PENDING_DISPATCH : 重新评估
+    }
+    note right of cases : 子任务状态单独由#40/#41维护；本轮没有任意状态更新接口

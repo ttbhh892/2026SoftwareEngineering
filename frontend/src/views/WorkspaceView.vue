@@ -9,6 +9,7 @@ const session = useSessionStore()
   <h2 class="dashboard-section-title">快捷入口</h2>
   <div class="workspace-grid workspace-main">
     <RouterLink class="workspace-card" to="/community"><span class="card-icon peach" aria-hidden="true">☀</span><h2>校园社区</h2><p>分享日常，记录温暖的小事</p><strong>进入 →</strong></RouterLink>
+    <RouterLink class="workspace-card" to="/rescue/cases"><h2>救助协作</h2><p>提交线索、现场核实与查看事件进展</p><strong>进入 →</strong></RouterLink>
     <RouterLink class="workspace-card" to="/clues/new"><span class="card-icon" aria-hidden="true">＋</span><h2>提供动物线索</h2><p>记录发现、提交现场情况</p><strong>进入 →</strong></RouterLink>
     <RouterLink class="workspace-card" to="/clues"><span class="card-icon peach" aria-hidden="true">⌕</span><h2>我的线索</h2><p>查看处理进度与核实意见</p><strong>进入 →</strong></RouterLink>
     <RouterLink class="workspace-card" to="/volunteer/apply"><span class="card-icon leaf" aria-hidden="true">♡</span><h2>我的志愿申请</h2><p>申请资格、查看审核结果</p><strong>进入 →</strong></RouterLink>

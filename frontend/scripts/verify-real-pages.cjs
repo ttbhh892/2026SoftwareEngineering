@@ -12,7 +12,7 @@ const prefix='weball_'+Date.now().toString(36)+'_'+randomBytes(2).toString('hex'
 const names=[prefix+'_user',prefix+'_admin',prefix+'_other'];const password='E2e!'+randomBytes(12).toString('hex');
 const area=(BigInt(Date.now())*1000000n+BigInt(parseInt(randomBytes(2).toString('hex'),16))).toString();
 const animalId=(BigInt(area)+1n).toString();const results=[],errors=[],blockers=[];let child,browser,user,admin,guest,api;let userId,userToken,adminToken,otherToken;const clues={};
-function sql(statement){return execFileSync('docker',['exec','-i',mysqlContainer,'sh','-c','MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u"$MYSQL_USER" "$MYSQL_DATABASE" --default-character-set=utf8mb4 --batch --skip-column-names'],{input:statement,encoding:'utf8',windowsHide:true}).trim()}
+function sql(statement){return execFileSync('docker',['exec','-i',...(process.env.E2E_MYSQL_DATABASE?['-e','MYSQL_DATABASE='+process.env.E2E_MYSQL_DATABASE]:[]),mysqlContainer,'sh','-c','MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u"$MYSQL_USER" "$MYSQL_DATABASE" --default-character-set=utf8mb4 --batch --skip-column-names'],{input:statement,encoding:'utf8',windowsHide:true}).trim()}
 function decode(text){return text?JSON.parse(text,(_key,v,ctx)=>typeof v==='number'&&Number.isInteger(v)&&!Number.isSafeInteger(v)?ctx.source:v):null}
 async function request(path,expected,{token,method='GET',body,key}={}){
  const response=await api.fetch(base+'/api/v1'+path,{method,headers:{'X-Request-Id':randomUUID(),...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(key?{'Idempotency-Key':key}:{})},...(body?{data:typeof body==='string'?body:JSON.stringify(body)}:{})});
@@ -79,11 +79,17 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
   await admin.getByRole('button',{name:'刷新',exact:true}).click();await admin.locator('.review-item').filter({hasText:userId}).getByRole('button',{name:'查看并审核 →'}).click();await admin.getByLabel('审核说明').fill('可参与时段已核实');await snap(admin,'09-volunteer-review');await admin.getByRole('button',{name:'确认通过',exact:true}).click();await admin.getByText('申请已通过，对应志愿者资格已生效。').waitFor();
   await user.getByRole('button',{name:'刷新申请状态',exact:true}).click();await user.getByRole('heading',{name:'志愿者资格已生效',exact:true}).waitFor();await user.getByRole('link',{name:'线索核实',exact:true}).waitFor();
  });
- await check('#26 带图审核可见性核对（失败则记录依赖阻塞）',async()=>{
+ await check('#26 真实带图审核、管理员批准及公开图片读取',async()=>{
   await go(user,'/reviews/clues');await selectClue(user,clues.image.id);await user.getByLabel('处理说明').fill('联调生成图片，核实为测试夹具');await submitReview(user);
   await go(admin,'/admin/clues');await selectClue(admin,clues.image.id);const mediaResponse=await api.get(base+'/api/v1/media/'+mediaId,{headers:{Authorization:'Bearer '+adminToken}});
   if(mediaResponse.status()!==200){assert.equal(mediaResponse.status(),404);await admin.getByText('图片暂不可查看',{exact:true}).waitFor();assert.equal(await admin.getByRole('button',{name:'确认批准',exact:true}).isDisabled(),true);blockers.push({issue:26,dependency:28,code:'REVIEWER_MEDIA_404',detail:'待批准线索的有权管理员无法读取附件，返回404；需D与B提供按业务对象授权读取'});await snap(admin,'23-review-image-blocked');}
-  else {await admin.locator('.private-image img').waitFor();await snap(admin,'23-review-image-visible');}
+  else {
+   await admin.locator('.private-image img').waitFor();await snap(admin,'23-review-image-visible');
+   await admin.getByLabel('动物种类').selectOption('CAT');await admin.getByLabel('档案名称').fill(prefix+' 图片档案');
+   const approved=admin.waitForResponse(r=>r.url().endsWith('/approve')&&r.request().method()==='POST');await admin.getByRole('button',{name:'确认批准',exact:true}).click();assert.equal((await approved).status(),200);
+   assert.equal((await request('/animal-clues/'+clues.image.id,200,{token:userToken})).status,'CREATED_ANIMAL');
+   const publicImage=await api.get(base+'/api/v1/media/'+mediaId);assert.equal(publicImage.status(),200);assert.ok((publicImage.headers()['content-type']||'').startsWith('image/'));await snap(admin,'24-image-approved');
+  }
  });
  await check('志愿者新建建议与管理员批准建档分离',async()=>{
   await go(user,'/reviews/clues');await selectClue(user,clues.new.id);await user.getByLabel('处理说明').fill('已现场确认');await snap(user,'10-clue-review');await submitReview(user);assert.equal((await request('/animal-clues/'+clues.new.id,200,{token:userToken})).status,'PENDING_APPROVAL');
@@ -125,5 +131,5 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
   for(const key of keys)execFileSync('docker',['exec',minioContainer,'sh','-c','mc alias set e2e http://localhost:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc rm "e2e/campus-media/$1"','sh',key],{stdio:'pipe',windowsHide:true});
   sql('START TRANSACTION; DELETE FROM media_bindings WHERE media_id IN (SELECT id FROM media_files WHERE owner_id IN ('+ids+')); DELETE FROM animal_clue_decisions WHERE clue_id IN (SELECT id FROM animal_clues WHERE reporter_id IN ('+ids+')); DELETE FROM animal_clues WHERE reporter_id IN ('+ids+'); DELETE FROM animals WHERE area_id='+area+'; DELETE FROM activity_areas WHERE id='+area+'; DELETE FROM volunteer_applications WHERE applicant_id IN ('+ids+'); DELETE FROM volunteer_capabilities WHERE user_id IN ('+ids+'); DELETE FROM audit_logs WHERE operator_id IN ('+ids+'); DELETE FROM notification_outbox WHERE recipient_id IN ('+ids+'); DELETE FROM idempotency_records WHERE user_id IN ('+ids+'); DELETE FROM media_files WHERE owner_id IN ('+ids+'); DELETE FROM auth_sessions WHERE user_id IN ('+ids+'); DELETE FROM user_roles WHERE user_id IN ('+ids+'); DELETE FROM users WHERE username IN ('+list+'); COMMIT;');console.log('CLEANUP temporary users, media objects and business fixtures removed');
  }catch(e){console.error('CLEANUP FAILED',e.message.slice(0,250));process.exitCode=1}
- fs.writeFileSync(evidence+'/results.json',JSON.stringify({timestamp:new Date().toISOString(),baseCommit:execFileSync('git',['rev-parse','HEAD'],{cwd,encoding:'utf8',windowsHide:true}).trim(),mockEnabled:false,scopeIssues:[25,26],blockers,results,pageErrors:errors},null,2));console.log('RESULT',results.filter(r=>r.passed).length+'/'+results.length,'BLOCKERS',blockers.length);if(blockers.length&&!process.exitCode)process.exitCode=2;
+ fs.writeFileSync(evidence+'/results.json',JSON.stringify({timestamp:new Date().toISOString(),baseCommit:execFileSync('git',['rev-parse','HEAD'],{cwd,encoding:'utf8',windowsHide:true}).trim(),mainBaseline:execFileSync('git',['rev-parse','origin/main'],{cwd,encoding:'utf8',windowsHide:true}).trim(),mockEnabled:false,scopeIssues:[25,26],blockers,results,pageErrors:errors},null,2));console.log('RESULT',results.filter(r=>r.passed).length+'/'+results.length,'BLOCKERS',blockers.length);if(blockers.length&&!process.exitCode)process.exitCode=2;
 });
