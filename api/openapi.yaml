@@ -934,6 +934,24 @@ paths:
         '200': {description: 已处理, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
         '409': {$ref: '#/components/responses/Conflict'}
   /community/posts:
+    get:
+      tags: [Community]
+      summary: 查询公开动态或本人动态
+      description: 仅PUBLIC普通动态；按main规约发布必须关联动物。view=MINE或followedAnimals=true必须登录；本人记录可包含已删除项。筛选先于分页，未接通的依赖不伪造成功。
+      security: [{}, {bearerAuth: []}]
+      parameters:
+        - {name: view, in: query, schema: {type: string, enum: [PUBLIC, MINE], default: PUBLIC}}
+        - {name: topic, in: query, schema: {type: string, maxLength: 24}}
+        - {name: followedAnimals, in: query, schema: {type: boolean, default: false}, description: 仅返回当前用户关注动物的动态，必须登录}
+        - {name: referenceType, in: query, schema: {type: string, enum: [ANIMAL, RESCUE, ADOPTION]}}
+        - {name: referenceId, in: query, schema: {type: integer, format: int64, minimum: 1}}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 12}}
+        - {name: sort, in: query, schema: {type: string, enum: ['createdAt,asc', 'createdAt,desc'], default: 'createdAt,desc'}}
+      responses:
+        '200': {description: 分页动态, content: {application/json: {schema: {$ref: '#/components/schemas/CommunityPostPage'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
     post:
       tags: [Community]
       summary: 发布社区动态或领养日记
@@ -946,6 +964,179 @@ paths:
       responses:
         '201': {description: 已发布, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {description: Redis跨实例按用户每自然分钟发布尝试配额耗尽；成功幂等重放不再次计数}
+        '503': {description: Redis不可用或图片绑定、关联对象校验、受限范围、领养关系能力未接通；拒绝写入}
+  /community/posts/capabilities:
+    get:
+      tags: [Community]
+      summary: 查询当前社区开放的发布能力
+      security: []
+      responses:
+        '200':
+          description: 仅开放已经真实接通的能力；publicText仅当必需的ANIMAL校验端口接通才为true，当前缺少B适配器时为false
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publicText: {type: boolean}
+                  communityImages: {type: boolean}
+                  referenceTypes: {type: array, items: {type: string, enum: [ANIMAL, RESCUE, ADOPTION]}}
+                  visibilities: {type: array, items: {type: string, enum: [PUBLIC, RELATED_VOLUNTEERS, ADMINS_ONLY]}}
+                  adoptionDiary: {type: boolean}
+                  maxContentLength: {type: integer}
+                  publishPerMinute: {type: integer}
+  /community/posts/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [Community]
+      summary: 查询公开可见动态
+      security: []
+      responses:
+        '200': {description: 动态, content: {application/json: {schema: {$ref: '#/components/schemas/CommunityPost'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      tags: [Community]
+      summary: 本人以当前版本修改动态正文、话题、图片与关联对象
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content, version]
+              properties:
+                content: {type: string, minLength: 1, maxLength: 5000}
+                topics: {type: array, maxItems: 5, items: {type: string, minLength: 1, maxLength: 24}}
+                mediaIds: {type: array, maxItems: 9, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: 省略保留；空数组解绑全部，须媒体能力接通}
+                animalId: {type: integer, format: int64, minimum: 1, description: 省略保留关联动物}
+                rescueEventId: {type: integer, format: int64, minimum: 1}
+                adoptionRelationId: {type: integer, format: int64, minimum: 1}
+                clearExtraReference: {type: boolean, default: false, description: true取消救助或领养补充关联，保留动物；不得与新补充关联同时使用}
+                version: {type: integer, minimum: 0}
+      responses:
+        '200': {description: 已修改, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {description: 关联对象或图片适配器尚未接通}
+    delete:
+      tags: [Community]
+      summary: 本人以当前版本软删除动态，保留历史与审计
+      parameters: [{name: version, in: query, required: true, schema: {type: integer, minimum: 0}}]
+      responses:
+        '200': {description: 已删除, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /community/posts/{id}/history:
+    get:
+      tags: [Community]
+      summary: 本人查询动态发布、修改与删除历史
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 10}}
+      responses:
+        '200':
+          description: 本人历史分页，按版本倒序
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page: {type: integer}
+                  size: {type: integer}
+                  total: {type: integer, format: int64}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        action: {type: string, enum: [CREATE, EDIT, DELETE]}
+                        content: {type: string}
+                        topics: {type: array, items: {type: string}}
+                        mediaIds: {type: array, items: {type: integer, format: int64}}
+                        animalId: {type: integer, format: int64, nullable: true}
+                        referenceType: {type: string, nullable: true}
+                        referenceId: {type: integer, format: int64, nullable: true}
+                        status: {type: string}
+                        version: {type: integer}
+                        createdAt: {type: string, format: date-time}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /community/reference-options:
+    get:
+      tags: [Community]
+      summary: 查询允许公开关联的动物、救助或领养候选项
+      description: 通过对象所属领域公开端口查询，先授权过滤再分页；仅返回安全摘要，不返回位置或私密材料。
+      parameters:
+        - {name: type, in: query, required: true, schema: {type: string, enum: [ANIMAL, RESCUE, ADOPTION]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 80, default: ''}}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 20, default: 12}}
+      responses:
+        '200':
+          description: 公开安全候选项分页
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/CommunityReference'}}
+                  page: {type: integer}
+                  size: {type: integer}
+                  total: {type: integer, format: int64}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '503': {description: 对应领域的公开关联能力未接通}
+  /community/animal-follows:
+    get:
+      tags: [Community]
+      summary: 查询本人关注动物（UC16关注子集，供UC14筛选复用）
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 12}}
+      responses:
+        '200':
+          description: 本人关注关系分页；仅返回本人存储的动物编号和关注时间，不增加对动物的读取授权
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page: {type: integer}
+                  size: {type: integer}
+                  total: {type: integer, format: int64}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        animalId: {type: integer, format: int64}
+                        createdAt: {type: string, format: date-time}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /community/animal-follows/{animalId}:
+    parameters: [{name: animalId, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}]
+    put:
+      tags: [Community]
+      summary: 幂等关注允许公开感知的动物
+      responses:
+        '200': {description: 已关注，重复请求不重复写关系或事件}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {description: 动物公开校验能力尚未接通}
+    delete:
+      tags: [Community]
+      summary: 幂等取消本人关注（即使动物已不可公开感知仍可取消）
+      responses:
+        '200': {description: 已取消，重复请求无额外事件}
+        '401': {$ref: '#/components/responses/Unauthorized'}
   /community/posts/{id}/comments:
     post:
       tags: [Community]
@@ -1617,10 +1808,45 @@ components:
       required: [postType, animalId, content]
       properties:
         postType: {type: string, enum: [UPDATE, ADOPTION_DIARY]}
-        animalId: {type: integer, format: int64}
-        content: {type: string, maxLength: 5000}
-        mediaIds: {type: array, maxItems: 9, items: {type: integer, format: int64}}
-        visibility: {type: string, enum: [PUBLIC, RELATED_VOLUNTEERS, ADMINS_ONLY], description: 领养日记可选择范围，普通动态按授权规则校验}
+        animalId: {type: integer, format: int64, minimum: 1, description: 与main原始规约一致，动物必填；须真实公开校验端口接通}
+        rescueEventId: {type: integer, format: int64, minimum: 1, description: 可选补充救助关联，与领养关联互斥；所属动物须等于animalId，须由救助领域校验}
+        adoptionRelationId: {type: integer, format: int64, minimum: 1, description: 可选补充领养关联，与救助关联互斥；所属动物须等于animalId，须由领养领域校验}
+        content: {type: string, minLength: 1, maxLength: 5000}
+        topics: {type: array, maxItems: 5, uniqueItems: true, items: {type: string, minLength: 1, maxLength: 24}}
+        mediaIds: {type: array, maxItems: 9, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+        visibility: {type: string, enum: [PUBLIC, RELATED_VOLUNTEERS, ADMINS_ONLY], default: PUBLIC, description: 当前实现PUBLIC；其他范围及领养日记在真实策略接通前返回503}
+    CommunityReference:
+      type: object
+      required: [type, id, animalId, label]
+      properties:
+        type: {type: string, enum: [ANIMAL, RESCUE, ADOPTION]}
+        id: {type: integer, format: int64, minimum: 1}
+        animalId: {type: integer, format: int64, minimum: 1}
+        label: {type: string, minLength: 1, maxLength: 120, description: 公开安全摘要；不得包含精确位置、联系方式或私密领养材料}
+    CommunityPost:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        authorId: {type: integer, format: int64}
+        postType: {type: string}
+        content: {type: string}
+        topics: {type: array, items: {type: string}}
+        mediaIds: {type: array, items: {type: integer, format: int64}}
+        animalId: {type: integer, format: int64, nullable: true, description: 新发布必有值；仅升级遗留记录可能为空}
+        referenceType: {type: string, nullable: true}
+        referenceId: {type: integer, format: int64, nullable: true}
+        visibility: {type: string}
+        status: {type: string, enum: [VISIBLE, DELETED]}
+        version: {type: integer}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    CommunityPostPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/CommunityPost'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer, format: int64}
     CommentCreate:
       type: object
       required: [content]

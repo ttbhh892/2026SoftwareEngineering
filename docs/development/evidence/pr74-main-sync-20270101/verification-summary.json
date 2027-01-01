@@ -1,0 +1,34 @@
+{
+  "mainBaseline": "28b57c470fbe7a2507b6edac3d3936c366127ac3",
+  "backend": {
+    "tests": 69,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frontendTests": 33,
+  "productionBuild": "passed",
+  "openapi": {
+    "valid": true,
+    "warnings": 43
+  },
+  "mvpRealBrowser": {
+    "passed": 16,
+    "total": 16,
+    "blockers": []
+  },
+  "communityBrowser": {
+    "passed": 8,
+    "total": 8,
+    "realDependencyGuards": 3,
+    "contractDoubleCases": 5
+  },
+  "migrationVersions": {
+    "mainRescue": "1507",
+    "communityCreate": "1508",
+    "communityExtend": "1509"
+  },
+  "isolatedDatabase": "campus_pr74_main_sync",
+  "oldDatabaseRepaired": false,
+  "issue51Closable": false
+}

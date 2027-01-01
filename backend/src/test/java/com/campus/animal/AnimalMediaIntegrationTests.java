@@ -54,7 +54,7 @@ class AnimalMediaIntegrationTests {
         var admin=new CurrentUser(userId,Set.of("ADMIN"));
         service.review(admin,id,new ClueCommands.Review(ReviewDecision.RECOMMEND_CREATE_ANIMAL,null,"已核实",0),"media-test");
         doThrow(new BusinessException("MEDIA_NOT_READY","附件失效",HttpStatus.UNPROCESSABLE_ENTITY))
-                .when(media).validateExistingBindings(admin,"ANIMAL_CLUE",id);
+                .when(media).validateBoundReferences(admin,List.of(55L),"ANIMAL_CLUE",id);
         assertThatThrownBy(()->service.approve(admin,id,new ClueCommands.Approve(ApprovalDecision.APPROVE_CREATE_ANIMAL,null,null,1,Species.CAT,null),"media-test"))
                 .isInstanceOf(BusinessException.class);
         assertThat(db.queryForObject("SELECT COUNT(*) FROM animals WHERE area_id=?",Integer.class,areaId)).isZero();

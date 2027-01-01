@@ -86,7 +86,7 @@ public class AnimalClueApplicationService {
             after=before.approve(cmd.decision(),null,cmd.reason(),now());
         } else {
             requireArea(before.areaId());
-            if (!before.mediaIds().isEmpty()) media().validateExistingBindings(actor,"ANIMAL_CLUE",before.id());
+            if (!before.mediaIds().isEmpty()) media().validateBoundReferences(actor,before.mediaIds(),"ANIMAL_CLUE",before.id());
             long animalId;
             if (cmd.decision()==ApprovalDecision.APPROVE_CREATE_ANIMAL) {
                 if (cmd.species()==null || cmd.targetAnimalId()!=null) throw invalid("批准新建必须指定种类且不能指定关联目标");

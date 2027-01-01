@@ -183,6 +183,32 @@ class AnimalIntegrationTests {
         assertThat(response(call("GET","/animals/"+detail.path("animalId").asLong(),null,null,null),200).path("species").asText()).isEqualTo("CAT");
         assertThat(db.queryForObject("SELECT COUNT(*) FROM animal_clue_decisions WHERE clue_id=?",Integer.class,id)).isEqualTo(2);
     }
+    @Test void approvalRejectsSubstitutedBindingEvenWhenAttachmentCountMatches() throws Exception {
+        Actor user=actor("USER"), volunteer=actor("VOLUNTEER"), admin=actor("ADMIN");
+        var random=new java.security.SecureRandom();
+        long expected=random.nextLong(1,1L<<53), wrong=random.nextLong(1,1L<<53);
+        for(long mediaId:List.of(expected,wrong)) db.update("INSERT INTO media_files(id,owner_id,purpose,object_key,mime_type,size_bytes,status) VALUES(?,?,'ANIMAL_CLUE',?,'image/png',20,'READY')",mediaId,user.id(),"approval-fixture-"+mediaId);
+        try {
+            var payload=new HashMap<>(body()); payload.put("mediaIds",List.of(expected));
+            long id=response(call("POST","/animal-clues",payload,user.token(),UUID.randomUUID().toString()),201).path("id").asLong();
+            review(id,volunteer,"RECOMMEND_CREATE_ANIMAL",null,0);
+            db.update("DELETE FROM media_bindings WHERE media_id=?",expected);
+            db.update("INSERT INTO media_bindings(media_id,target_type,target_id) VALUES(?,'ANIMAL_CLUE',?)",wrong,id);
+            String path="/admin/animal-clues/"+id+"/approve";
+            assertThat(response(call("POST",path,approval(1),admin.token(),null),422).path("code").asText()).isEqualTo("MEDIA_NOT_READY");
+            assertThat(db.queryForObject("SELECT status FROM animal_clues WHERE id=?",String.class,id)).isEqualTo("PENDING_APPROVAL");
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM animals",Integer.class)).isZero();
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM animal_clue_decisions WHERE clue_id=?",Integer.class,id)).isEqualTo(1);
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE target_id=? AND action='APPROVE_CREATE_ANIMAL'",Integer.class,id)).isZero();
+            db.update("DELETE FROM media_bindings WHERE media_id=?",wrong);
+            db.update("INSERT INTO media_bindings(media_id,target_type,target_id) VALUES(?,'ANIMAL_CLUE',?)",expected,id);
+            response(call("POST",path,approval(1),admin.token(),null),200);
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM animals",Integer.class)).isEqualTo(1);
+        } finally {
+            db.update("DELETE FROM media_bindings WHERE media_id IN (?,?)",expected,wrong);
+            db.update("DELETE FROM media_files WHERE id IN (?,?)",expected,wrong);
+        }
+    }
     @Test void linkingRechecksTargetAndReturnedClueKeepsReviewer() throws Exception {
         Actor user=actor("USER"),v=actor("VOLUNTEER"),other=actor("VOLUNTEER"),admin=actor("ADMIN");animal(10,AnimalStatus.NORMAL);animal(11,AnimalStatus.NORMAL);
         long id=clue(user);review(id,v,"RECOMMEND_LINK_ANIMAL",10L,0);
