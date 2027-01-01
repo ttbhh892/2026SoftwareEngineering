@@ -40,6 +40,25 @@ public interface AnimalMapper {
     long countPublic(@Param("status") AnimalStatus status);
     @Select("SELECT " + PUBLIC_COLUMNS + " FROM animals a JOIN activity_areas r ON r.id=a.area_id WHERE a.id=#{id} AND " + PUBLIC_FILTER)
     PublicAnimal getPublic(long id);
+
+    // Only fields already available in the public animal view; no area or appearance data.
+    record ReferenceRow(long id, String displayName) {}
+    String REFERENCE_QUERY = "(#{query}='' OR LOCATE(#{query},COALESCE(a.display_name,''))>0"
+            + " OR LOCATE(#{query},CAST(a.id AS CHAR))>0 OR LOCATE(#{query},a.species)>0)";
+
+    @Select("SELECT a.id,a.display_name FROM animals a WHERE a.id=#{id} AND " + PUBLIC_FILTER + " FOR SHARE")
+    ReferenceRow lockPublicReference(long id);
+
+    @Select("SELECT a.id,a.display_name FROM animals a WHERE " + PUBLIC_FILTER + " AND " + REFERENCE_QUERY
+            + " ORDER BY a.created_at DESC,a.id DESC LIMIT #{size} OFFSET #{offset}")
+    List<ReferenceRow> searchPublicReferences(@Param("query") String query, @Param("size") int size, @Param("offset") long offset);
+
+    @Select("SELECT COUNT(*) FROM animals a WHERE " + PUBLIC_FILTER + " AND " + REFERENCE_QUERY)
+    long countPublicReferences(@Param("query") String query);
+
+    @Select("<script>SELECT a.id FROM animals a WHERE " + PUBLIC_FILTER
+            + " AND a.id IN <foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    List<Long> findPublicIds(@Param("ids") List<Long> ids);
     @Select("SELECT id,public_name FROM activity_areas ORDER BY id")
     List<AreaQuery.Area> listAreas();
     @Select("SELECT id,public_name FROM activity_areas WHERE id=#{id}")

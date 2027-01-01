@@ -39,7 +39,9 @@ class CommunityIntegrationTests {
         r.add("spring.data.redis.password", () -> "");
     }
     // Contract doubles ONLY in test context. These do not prove B/D implementations exist or work.
-    @MockitoBean CommunityReferencePort referencePort;
+    // Replace both B-domain beans explicitly; keep the existing three-type contract double isolated.
+    @MockitoBean(name="animalCommunityReferenceAdapter") CommunityReferencePort referencePort;
+    @MockitoBean(name="rescueCommunityReferenceAdapter") CommunityReferencePort unusedRescuePort;
     @MockitoBean CommunityMediaPort mediaPort;
     @MockitoBean CommunityContentPolicy contentPolicy;
     @Autowired CommunityMediaAccessPort mediaAccess;
