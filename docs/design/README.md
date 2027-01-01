@@ -22,6 +22,7 @@
 |---|---|
 | [概要设计说明书](overview-design.md) | 技术栈、总体架构、模块划分、数据设计、安全、外部集成、非功能设计和需求追溯 |
 | [API 接口契约](api-contract.md) | 接口约定、权限、错误码、幂等、分页及核心接口清单 |
+| [图片与公开区域接口约定](media-area-contract.md) | #28 上传、访问、绑定及区域隐私规则 |
 | [OpenAPI 源文件](../../api/openapi.yaml) | 可被 Swagger Editor、IDE 和代码生成工具读取的接口定义 |
 | [ADR-001](../adr/ADR-001-modular-monolith.md) | 选择 Spring Modulith 模块化核心系统的背景、备选方案和影响 |
 | [ADR-002](../adr/ADR-002-outbox-notification-service.md) | 使用 Outbox、RabbitMQ 和通知微服务的决策与约束 |

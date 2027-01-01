@@ -130,13 +130,14 @@ backend/src/main/resources/db/migration/
 ├── V1501__identity_sessions.sql
 ├── V1502__admin_user_lookup.sql
 ├── V1503__create_animal_core_tables.sql
-└── V1504__create_animal_clue_decisions.sql
+├── V1504__create_animal_clue_decisions.sql
+└── V1505__create_media_files.sql
 
 notification-service/src/main/resources/db/migration/
 └── V1000__create_notification_tables.sql
 ```
 
-V1503交付#21的区域、动物与线索基础表；V1504保存#22/#23的追加式核实/批准证据。`media_ids`仅保存媒体引用ID，不替代#28的安全元数据和授权绑定。后续观察、归并、喂养和救助等表按各任务新增迁移，不复用已执行版本。
+V1503交付#21的区域、动物与线索基础表；V1504保存#22/#23的追加式核实/批准证据；V1505创建#28的媒体元数据表，避免与动物模块复用V1503。`media_ids`仅保存媒体引用ID，不替代#28的安全元数据和授权绑定。后续观察、归并、喂养和救助等表按各任务新增迁移，不复用已执行版本。
 
 
 迁移脚本提交后不得修改已经在共享环境执行过的版本，应新增后续迁移。CI使用空MySQL容器执行全部迁移，并运行约束和索引相关集成测试。

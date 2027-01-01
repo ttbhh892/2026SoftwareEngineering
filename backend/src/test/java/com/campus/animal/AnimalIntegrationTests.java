@@ -151,7 +151,7 @@ class AnimalIntegrationTests {
         response(call("POST","/animal-clues/"+id+"/review",Map.of("decision","REJECT","note","错误","version",0),user.token(),null),403);
         changed=new HashMap<>(body());changed.put("mediaIds",List.of(123));
         String mediaKey=UUID.randomUUID().toString();
-        assertThat(response(call("POST","/animal-clues",changed,user.token(),mediaKey),503).path("code").asText()).isEqualTo("MEDIA_SERVICE_UNAVAILABLE");
+        assertThat(response(call("POST","/animal-clues",changed,user.token(),mediaKey),403).path("code").asText()).isEqualTo("MEDIA_FORBIDDEN");
         assertThat(db.queryForObject("SELECT COUNT(*) FROM animal_clues",Integer.class)).isEqualTo(1);
         assertThat(db.queryForObject("SELECT COUNT(*) FROM idempotency_records WHERE idempotency_key=?",Integer.class,mediaKey)).isZero();
         assertThat(db.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE target_type='ANIMAL_CLUE' AND target_id=?",Integer.class,id)).isEqualTo(1);
@@ -231,3 +231,4 @@ class AnimalIntegrationTests {
         assertThat(db.queryForObject("SELECT COUNT(*) FROM animal_clues",Integer.class)).isEqualTo(1);
     }
 }
+

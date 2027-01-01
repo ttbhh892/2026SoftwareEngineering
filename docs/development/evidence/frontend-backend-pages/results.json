@@ -1,0 +1,83 @@
+{
+  "timestamp": "2026-12-31T09:16:37.153Z",
+  "baseCommit": "561026d3e1a2ae8ffa7ae759ce0db26d8cc4a4a1",
+  "mockEnabled": false,
+  "results": [
+    {
+      "name": "真实账号与临时区域、公开动物夹具初始化",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 匿名公开列表、分页、状态筛选",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "公开详情精确int64路由、刷新与404错误页面",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "普通用户无审核入口、直接访问审核页被拦截",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "依赖探测：区域接口缺失时禁用#25提交",
+      "kind": "dependency-probe",
+      "passed": true
+    },
+    {
+      "name": "#25 上传组件：真实MinIO预览、格式反馈与读取隔离（区域夹具）",
+      "kind": "contract-fixture",
+      "passed": true
+    },
+    {
+      "name": "依赖探测：#28绑定缺失阻塞带图提交",
+      "kind": "dependency-probe",
+      "passed": true
+    },
+    {
+      "name": "真实本人线索列表、详情、刷新与他人访问404",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "志愿申请、管理员拒绝、本人重提与批准后资格生效",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "志愿者新建建议与管理员批准建档分离",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "关联目标分页选择、精确int64提交与批准关联",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "补充、拒绝、失效三种核实分支及原因校验",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "管理员退回与过期版本409不自动重放",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "契约夹具：提交响应丢失后复用幂等键、真实持久化仅一次",
+      "kind": "contract-fixture",
+      "passed": true
+    },
+    {
+      "name": "375px主要页面无横向溢出、无脚本异常",
+      "kind": "real",
+      "passed": true
+    }
+  ],
+  "pageErrors": []
+}

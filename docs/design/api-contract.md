@@ -60,8 +60,13 @@
 
 ## 4. 核心接口清单
 
+图片与区域的请求字段、权限及跨模块绑定规则见 [图片与公开区域接口约定](media-area-contract.md)。
+
 | 方法与路径 | 作用 | 最低权限/约束 |
 |---|---|---|
+| `POST /media` | 上传图片并取得媒体编号 | 已登录用户；图片检查和私有存储成功后返回 `READY` |
+| `GET /media/{id}` | 查看图片 | 上传者或按绑定对象可见性授权；无权感知返回 404 |
+| `GET /activity-areas` | 查询模糊区域选项 | 公开；不返回精确位置 |
 | `POST /auth/register`、`POST /auth/login` | 注册、登录 | 公开；登录限流 |
 | `POST /volunteer-applications` | 申请志愿者 | 注册用户 |
 | `POST /admin/volunteer-applications/{id}/review` | 审核志愿者 | 管理员；只能审核待处理申请 |
