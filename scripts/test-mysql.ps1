@@ -2,6 +2,8 @@ param(
     [Parameter(Mandatory=$true)][string]$MySqlHome,
     [Parameter(Mandatory=$true)][string]$JavaHome,
     [int]$Port = 13384,
+    [string]$MinioExecutable,
+    [int]$MinioPort = 19000,
     [switch]$HttpSmoke,
     [int]$HttpPort = 18081
 )
@@ -27,7 +29,31 @@ $testDbProcess = Start-Process -FilePath $mysqlExe -ArgumentList @(
     '--bind-address=127.0.0.1', '--mysqlx=0', '--skip-log-bin', '--default-time-zone=+00:00', '--console'
 ) -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runRoot 'mysql-stdout.log') -RedirectStandardError (Join-Path $runRoot 'mysql-stderr.log')
 $exitCode = 1
+$minioProcess = $null
 try {
+    if ($MinioExecutable) {
+        $minioPath = (Resolve-Path -LiteralPath $MinioExecutable).Path
+        if ([System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port -contains $MinioPort) {
+            throw "MinIO port $MinioPort is occupied; no existing storage will be reused."
+        }
+        $env:MINIO_ROOT_USER = 'campus-test'
+        $env:MINIO_ROOT_PASSWORD = 'local-test-password'
+        $env:MINIO_BROWSER = 'off'
+        $storagePath = Join-Path $runRoot 'minio-data'
+        $minioProcess = Start-Process -FilePath $minioPath -ArgumentList @('server', "`"$storagePath`"", '--address', "127.0.0.1:$MinioPort") -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runRoot 'minio-stdout.log') -RedirectStandardError (Join-Path $runRoot 'minio-stderr.log')
+        $env:CAMPUS_TEST_MINIO_ENDPOINT = "http://127.0.0.1:$MinioPort"
+        $env:CAMPUS_TEST_MINIO_USER = $env:MINIO_ROOT_USER
+        $env:CAMPUS_TEST_MINIO_PASSWORD = $env:MINIO_ROOT_PASSWORD
+        $storageReady = $false
+        for ($attempt=0; $attempt -lt 30; $attempt++) {
+            try {
+                $response = Invoke-WebRequest -Uri "$env:CAMPUS_TEST_MINIO_ENDPOINT/minio/health/ready" -TimeoutSec 1
+                if ($response.StatusCode -eq 200) { $storageReady = $true; break }
+            } catch {}
+            Start-Sleep -Seconds 1
+        }
+        if (-not $storageReady) { throw "MinIO did not become ready; inspect $runRoot" }
+    }
     $ready = $false
     for ($attempt=0; $attempt -lt 25; $attempt++) {
         Start-Sleep -Seconds 1
@@ -35,12 +61,13 @@ try {
         if ($LASTEXITCODE -eq 0) { $ready = $true; break }
     }
     if (-not $ready) { throw "MySQL did not become ready; inspect $runRoot" }
-    & $mysqlClient --no-defaults --host=127.0.0.1 "--port=$Port" --user=root --execute="CREATE DATABASE campus_test CHARACTER SET utf8mb4; CREATE DATABASE campus_migration CHARACTER SET utf8mb4; CREATE USER 'campus_test'@'localhost' IDENTIFIED BY 'animal-test-only'; GRANT ALL ON campus_test.* TO 'campus_test'@'localhost'; GRANT ALL ON campus_migration.* TO 'campus_test'@'localhost';"
+    & $mysqlClient --no-defaults --host=127.0.0.1 "--port=$Port" --user=root --execute="CREATE DATABASE campus_test CHARACTER SET utf8mb4; CREATE DATABASE campus_migration CHARACTER SET utf8mb4; CREATE DATABASE campus_empty CHARACTER SET utf8mb4; CREATE USER 'campus_test'@'localhost' IDENTIFIED BY 'animal-test-only'; GRANT ALL ON campus_test.* TO 'campus_test'@'localhost'; GRANT ALL ON campus_migration.* TO 'campus_test'@'localhost'; GRANT ALL ON campus_empty.* TO 'campus_test'@'localhost';"
     if ($LASTEXITCODE -ne 0) { throw 'Test database setup failed' }
     $env:JAVA_HOME = $javaBase
     $env:Path = (Join-Path $javaBase 'bin') + ';' + $env:Path
     $env:CAMPUS_TEST_DB_URL = "jdbc:mysql://127.0.0.1:$Port/campus_test?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false"
     $env:CAMPUS_MIGRATION_DB_URL = "jdbc:mysql://127.0.0.1:$Port/campus_migration?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false"
+    $env:CAMPUS_EMPTY_DB_URL = "jdbc:mysql://127.0.0.1:$Port/campus_empty?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false"
     $env:CAMPUS_TEST_DB_USER = 'campus_test'
     $env:CAMPUS_TEST_DB_PASSWORD = 'animal-test-only'
     Push-Location (Split-Path $PSScriptRoot -Parent)
@@ -59,6 +86,10 @@ try {
         & (Join-Path $PSScriptRoot 'test-animal-http.ps1') -MySqlHome $mysqlBase -JavaHome $javaBase -DatabasePort $Port -Port $HttpPort -RunRoot $runRoot
     }
 } finally {
+    if ($null -ne $minioProcess -and -not $minioProcess.HasExited) {
+        Stop-Process -Id $minioProcess.Id
+        $minioProcess.WaitForExit()
+    }
     if ($ready) {
         & $mysqlAdmin --no-defaults --host=127.0.0.1 "--port=$Port" --user=root shutdown 2>$null
     } elseif (-not $testDbProcess.HasExited) {

@@ -131,7 +131,9 @@ backend/src/main/resources/db/migration/
 ├── V1502__admin_user_lookup.sql
 ├── V1503__create_animal_core_tables.sql
 ├── V1504__create_animal_clue_decisions.sql
-└── V1505__create_media_files.sql
+├── V1505__create_media_files.sql
+├── V1506__create_media_bindings.sql
+└── V1507__create_rescue_intake.sql
 
 notification-service/src/main/resources/db/migration/
 └── V1000__create_notification_tables.sql
@@ -149,3 +151,9 @@ V1503交付#21的区域、动物与线索基础表；V1504保存#22/#23的追加
 - 用户请求删除公开内容时隐藏正文，但按隐私政策保留最少审计证据。
 - MySQL每日备份并定期验证恢复；MinIO对象和数据库引用使用同一备份清单核对。
 - 测试环境只使用脱敏或生成数据，不复制真实联系方式和领养材料。
+
+## #39 救助接入落地（V1507）
+
+`rescue_clues`保存提交人、区域、摘要、加密private_data、媒体ID、核实人、核实依据与版本；`rescue_assessments`保存现场事实、紧急度和措施；`rescue_cases`保存来源线索、评估、动物、负责人和事件状态。来源线索及评估与事件分别有唯一约束，转事件使用线索行锁与版本检查，相关动物经animal.api受控端口维护。详细位置/联系方式不放入审计或Outbox。
+
+V1507扩展media_bindings的目标类型约束为ANIMAL_CLUE/RESCUE_CLUE；上传安全、归属与绑定仍由公共媒体能力承担。子任务、资源和医疗表由#40～#43后续迁移建立。

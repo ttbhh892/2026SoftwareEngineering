@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "engines": [
+    "Microsoft Edge",
+    "Google Chrome"
+  ],
+  "checks": [
+    "real MinIO photo upload via browser",
+    "reviewer can render bound photo",
+    "anonymous photo denied after conversion",
+    "submit via browser",
+    "refresh preserves own clue",
+    "verify and assess",
+    "create animal and rescue case",
+    "authorized private detail",
+    "anonymous detail redacted",
+    "390px mobile no horizontal overflow"
+  ],
+  "casePath": "/rescue/cases/1385462343217936",
+  "attachments": "real MinIO upload, authorized rendering and anonymous denial verified"
+}

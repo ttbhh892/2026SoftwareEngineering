@@ -8,6 +8,11 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', name: 'home', component: HomeView },
+    { path: '/rescue/new', component: () => import('@/features/rescue/RescueWorkspace.vue'), meta: { requiresAuth: true } },
+    { path: '/rescue/clues', component: () => import('@/features/rescue/RescueWorkspace.vue'), meta: { requiresAuth: true } },
+    { path: '/rescue/review', component: () => import('@/features/rescue/RescueWorkspace.vue'), meta: { requiresAuth: true, reviewer: true } },
+    { path: '/rescue/cases', component: () => import('@/features/rescue/RescueWorkspace.vue') },
+    { path: '/rescue/cases/:id', component: () => import('@/features/rescue/RescueWorkspace.vue') },
     { path: '/animals', component: () => import('@/features/animals/AnimalList.vue') },
     { path: '/animals/:id', component: () => import('@/features/animals/AnimalDetail.vue') },
     { path: '/clues/new', component: () => import('@/features/clues/ClueCreate.vue'), meta: { requiresAuth: true } },
