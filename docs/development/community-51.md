@@ -1,67 +1,61 @@
-# #51 社区模块：公开文字阶段
+# #51 社区模块：按当前main规约补齐成员C实现
 
-负责人：成员C / ttbhh892。本次按用户确认推进社区后端与页面，不接管其他成员的媒体、动物、救助或领养实现。
+规约基线：远程main `1ecd8b6fe41970bcfa154729b81ff275a861cb45`。实现分支`feature/member-c-ready-issues`，PR #74。只修改社区与成员C前端，不实现B/D内部业务。
 
-## 已完成且可独立运行
+## 与main一致的边界
 
-- 社区信息流、话题筛选、时间排序、分页、详情、发布、本人管理、编辑、软删除与本人历史。
-- 匿名仅可读公开可见动态；发布须真实登录；修改/删除仅本人；他人历史返回404；被删除动态不再公开读取。
-- 发布使用幂等键：相同键/内容重放得到同一记录，不再次消耗发布配额；不同内容复用键返回409。
-- 修改与删除携带版本号并行锁定记录；旧版本409，页面要求重新加载，不自动重放。
-- 发布配额默认每用户每自然分钟5次，当前为单实例内存实现，不宣称多实例全局限流。
-- 发布/修改/删除与本人历史、审计、Outbox在同一真实MySQL事务中执行；外层回滚测试验证全部回滚。
-- 新增V1507，仅创建社区自己的`community_posts`和`community_post_history`，不读取其他模块的内部表。
-- 正文按文本显示，不能执行用户输入的HTML/脚本；公共响应不包含联系方式、精确地理字段或对象存储地址。
-- 页面沿用暖色主题和手机布局，没有伪造图片、日记、评论或审核成功按钮。
+- `CommunityPostCreate`继续必填postType、animalId、content；不再允许未关联动物的日常发布。之前PR将animalId改为可选的行为已纠正。
+- #51先交付PUBLIC普通动态；受限范围#52、领养日记#53、评论/点赞/收藏#54、治理#55、用户限制#56不伪装为本轮完成。
+- SRS要求救助/领养关联，但main OpenAPI没有字段，详细设计要求先评审扩充。因此在本PR补充可选rescueEventId/adoptionRelationId及查询/编辑契约，保留必填animalId；由所属领域验证补充记录属于该动物。没有修改SRS或放宽授权。
+- 关注动物子集属于C的#54，现提前实现以支撑#51筛选，不因此关闭#54，也不建立#51依赖整张#54的循环。
+- 不直接读动物、救助、领养或媒体内部表。媒体EXIF、安全处理、用途和绑定由D负责；对象公开授权由B/D负责。
 
-主入口`/community`；`/community/new`发布；`/community/mine`本人列表；`/community/:id`详情；`/community/:id/edit`编辑；`/community/:id/history`本人历史。
+完整逐项核对见[main规约一致性检查](community-51-main-consistency.md)。
 
-## 接口
+## 本轮成员C已实现
 
-所有路径以`/api/v1`开头：
+1. 动态创建、公开信息流、时间/话题/关联/关注动物筛选、分页、详情、本人列表、本人修改/软删除/历史。
+2. 动物必选、救助/领养补充关联选择、跨动物引用拒绝；候选查询经公开端口先授权再分页，缺少适配器返回503。
+3. 图片上传表单（COMMUNITY_POST用途）、预览、最多9张、编辑增删、列表/详情展示；后端调用完整绑定替换契约，缺能力时禁用上传而非假成功。
+4. `CommunityMediaAccessPort`查询帖子当前PUBLIC/VISIBLE状态和当前mediaIds；移除/删除/隐藏后旧图片不再被本策略授权。**D实际HTTP媒体读取尚未接该策略，不能据此宣称端到端授权完成。**
+5. `animal_follows`联合主键、幂等关注/取消、本人分页管理、关注信息流；新关注需要B校验，取消本人关注不依赖动物仍存在。
+6. 幂等、所有者权限、版本冲突、正文文本显示、图片/关联/动物历史快照，事务内审计和Outbox。
+7. Redis Lua原子发布配额：跨实例共享同一用户自然分钟计数，默认5次新尝试；成功幂等重放不消耗配额；Redis不可用503拒绝新发布。不是单实例内存回退。
+8. 内容检查`CommunityContentPolicy`与发帖限制`CommunityWritePolicy`扩展点；没有生产治理实现时不声称自动内容识别或举报治理已完成。
+9. V1508增量补animal_id、历史图片/关联及animal_follows，不改已应用V1507；共享迁移回归仅同步本次新增迁移数量。
 
-| 方法 | 路径 | 当前行为 |
+主要页面：`/community`、`/community/new`、`/community/mine`、`/community/:id`、编辑/历史页及`/community/follows`。
+
+## 接口与协作契约
+
+- `/api/v1/community/posts`：GET列表；POST创建（必填animalId，Idempotency-Key）。
+- `/posts/{id}`：GET公开详情；PUT本人版本化修改；DELETE携version软删除；`/{id}/history`本人历史。
+- `/posts/capabilities`：只报告真实接通能力。没有ANIMAL公开校验适配器时publicText=false、页面不可发布。
+- `/community/reference-options`：type=ANIMAL/RESCUE/ADOPTION，q≤80，page≥0，size1～20；B/D提供安全候选及授权。
+- `/community/animal-follows`：本人分页；`/{animalId}` PUT幂等关注、DELETE幂等取消。
+- 修改省略mediaIds保留旧图，空数组解绑全部；省略补充关联保留，clearExtraReference=true取消补充关联且保留必需动物。
+
+正式HTTP字段以[OpenAPI](../../api/openapi.yaml)为准。跨领域Java端口在`community/api`；D的通用媒体端口需在support公开API中定义，再由C在community做薄适配，不能让support反向依赖community形成模块环。
+
+## 已发布的协作Issue
+
+| Issue | 负责人 | 交付 |
 | --- | --- | --- |
-| GET | `/community/posts/capabilities` | 声明当前真实开放能力：PUBLIC文字，不含社区图片/关联/领养日记 |
-| GET | `/community/posts` | PUBLIC或需登录的MINE；topic/page/size/sort可用 |
-| GET | `/community/posts/{id}` | 仅公开且VISIBLE记录，否则404 |
-| POST | `/community/posts` | 普通UPDATE，正文1～5000字，最多5个1～24字话题，须幂等键 |
-| PUT | `/community/posts/{id}` | 本人修改正文/话题，须原version |
-| DELETE | `/community/posts/{id}?version=...` | 本人软删除，保留历史与审计 |
-| GET | `/community/posts/{id}/history` | 仅本人分页查看，匿名401、非本人404 |
+| [#76](https://github.com/ttbhh892/2026SoftwareEngineering/issues/76) | B / e7owlet | ANIMAL公开引用校验与候选分页，支撑必选动物和新增关注 |
+| [#77](https://github.com/ttbhh892/2026SoftwareEngineering/issues/77) | B / e7owlet | RESCUE公开引用校验、所属动物，依赖#39 |
+| [#78](https://github.com/ttbhh892/2026SoftwareEngineering/issues/78) | D / Elysiumgo | ADOPTION普通动态公开关联与所属动物，依赖#48，不等于日记资格 |
+| [#79](https://github.com/ttbhh892/2026SoftwareEngineering/issues/79) | D / Elysiumgo | 社区上传用途、完整替换绑定、实时对象读取授权 |
 
-OpenAPI同步补齐上述接口。普通日常不必强制关联动物，故`animalId`改为可选；新增可选救助/领养关联字段，但在真实校验端口接通前一律503拒绝，不允许以裸ID绕过校验。
+每项的具体参数、返回值、错误、隐私/事务要求与验收标准也保存在[协作文档目录](collaboration-51/)。
 
-## 为什么#51仍不能Close
+## 验证及当前结论
 
-#51的正式清单还包含图片、动物/救助/领养关联以及后续关注筛选；公开文字阶段通过不等于整张Issue完成。
+- 完整Maven verify：56项测试，0失败、0错误、0跳过，含11项社区MySQL集成、2项限流测试与模块边界检查。社区集成使用隔离真实MySQL/Redis，B/D端口仅测试上下文契约替身；不代表真实领域接口已联调。
+- 前端30项单测、类型检查与生产构建通过。OpenAPI有效，45项告警（不是零告警）。
+- 浏览器8项通过：3项真实依赖拒绝/授权检查，5项独立契约页面检查。截图和JSON显式区分real-dependency-guard与contract-double，不合并称为真实端到端通过。
+- 旧community目录的10项结果属于PR早期“动物可选”的历史实现，不能作为当前规约验收证据。当前证据在`evidence/member-c-20270101/community-main-aligned/`。
+- 临时浏览器账号与数据按归属清理；没有把测试替身安装到生产应用。
 
-1. **社区媒体扩展（需D协作）**：已关闭的#28完成了线索MVP；当前`DatabaseMediaBinding`和V1506约束只支持`ANIMAL_CLUE`，并没有`COMMUNITY_POST`业务绑定与读取策略。社区图片默认关闭；服务端收到图片引用返回`COMMUNITY_MEDIA_UNAVAILABLE`、503。D真正扩展绑定、解绑/编辑、业务授权与新迁移后，再确认开启`community.media-binding-enabled`并补真实带图回归。不能直接改已应用V1506，也不能只打开开关便称接通。
-2. **关联对象公开校验（需B/D协作）**：当前动物仅导出`AreaQuery`，救助/领养尚无对应公开校验能力。C在`community.api.CommunityReferencePort`定义了协作契约：领域只声明自己支持的类型并验证对象是否允许关联和公开披露。没有适配器时503、`REFERENCE_SERVICE_UNAVAILABLE`，不跨模块直读动物、救助或领养表。
-3. **C仍需完成的工作**：依赖接通后接上真实图片/关联选择与显示；完成关注动物筛选（与#54协同）、发布后治理与可见策略的完整联调；不能将这些剩余工作全部归为“等别人”。
-4. **正式交付**：本次代码还需PR评审与远端CI/合入；依赖已关闭仅表示可以开工，不表示#51自动完成。
+**#51仍不能Close。** B/D真实适配交付后，C还需完成针对最终端口的薄适配、真实带图/关联/关注全链路回归及评审合入。现有独立可开展部分已补，后续适配受外部契约交付约束；不以503或契约替身代替完成。
 
-## 与后续任务的边界
-
-- #52：当前仅PUBLIC，RELATED_VOLUNTEERS/ADMINS_ONLY返回503。需C统一所有读取入口与范围变更策略，且“相关志愿者”的对象关系须通过真实领域端口推导。
-- #53：ADOPTION_DIARY返回503，需D的#48有效领养关系能力及#51/#52。
-- #54：未增加评论、点赞、收藏、关注假按钮；需C后续实现持久化、计数/唯一约束和可见性检查。
-- #55/#56：未实现举报或禁言；C预留`CommunityWritePolicy`扩展点供#56接入，不能把默认账号有效性检查当作禁言已完成。
-
-## 验证与重跑
-
-```powershell
-# 仓库根目录：隔离Testcontainers MySQL
-.\mvnw.cmd -pl backend "-Dtest=CommunityIntegrationTests,ModularityTests" test
-
-# frontend：真实本机后端/数据库
-npm run test
-npm run build
-npm run test:community
-```
-
-完整 Maven verify 构建成功，后端与通知服务合计49项测试通过（0失败、0错误、0跳过）。其中6项社区真实MySQL集成测试与模块边界检查通过；包含持久化、幂等、越权、并发版本、限流及事务回滚。10组社区浏览器检查通过，涵盖响应丢失重试、公开读取、筛选、编辑冲突、删除历史、权限、429和375px布局。未接通能力的拒绝检查不能算完整功能通过。
-
-证据见`docs/development/evidence/member-c-20270101/community/`。测试只创建并清理专属账号、帖子、历史、审计/事件与幂等记录，不保留演示用户或默认密码。
-
-共享文件只做本模块必要配套：安全配置仅新增社区公开GET路径；全库迁移测试仅同步V1507后的版本数量。没有修改A的认证业务、B的动物业务或D的媒体实现。
+依赖计划在PR #74中增加#76～#79；自动标签/依赖摘要使用main计划，须该PR合入后才按新计划同步，不抢先宣称已部署自动化规则。

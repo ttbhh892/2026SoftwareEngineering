@@ -18,7 +18,7 @@ public class CommunityController {
             @RequestParam(defaultValue="PUBLIC") String view,@RequestParam(defaultValue="") String topic,
             @RequestParam(required=false) String referenceType,@RequestParam(required=false) Long referenceId,
             @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="12") int size,
-            @RequestParam(defaultValue="createdAt,desc") String sort){return posts.list(actor,view,topic,referenceType,referenceId,page,size,sort);}
+            @RequestParam(defaultValue="createdAt,desc") String sort,@RequestParam(defaultValue="false") boolean followedAnimals){return posts.list(actor,view,topic,referenceType,referenceId,page,size,sort,followedAnimals);}
     @GetMapping("/{id}") public CommunityPosts.Post get(@PathVariable long id){return posts.get(id);}
     @GetMapping("/{id}/history") public CommunityPosts.Page<CommunityPosts.History> history(@AuthenticationPrincipal CurrentUser actor,@PathVariable long id,
             @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size){return posts.history(actor,id,page,size);}

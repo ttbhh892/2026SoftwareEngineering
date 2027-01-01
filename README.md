@@ -80,7 +80,7 @@ Copy-Item .env.example .env
 
 完整目录说明、启动方式和协作约束见[技术框架 Bootstrap 说明](docs/development/bootstrap.md)。
 
-成员C最新Issue状态、#25/#26真实带图复核及后续条件见[2027-01-01核对记录](docs/development/member-c-issue-review-20270101.md)；新增的#51公开文字社区见[社区实现与边界](docs/development/community-51.md)。`npm run test:real-pages`会显式报告当前#26附件读取阻塞；`npm run test:community`可重复社区文字阶段验收。旧[前端交付清单](docs/development/frontend-issue-acceptance.md)及[原PR概述](docs/development/pr-25-26.md)保留为历史记录。
+成员C最新Issue状态、#25/#26真实带图复核及后续条件见[2027-01-01核对记录](docs/development/member-c-issue-review-20270101.md)；按当前main规约补齐的#51社区见[社区实现与边界](docs/development/community-51.md)。`npm run test:real-pages`会显式报告当前#26附件读取阻塞；`npm run test:community`分别验证真实依赖保护与独立契约页面，不代表B/D真实全链路通过。旧[前端交付清单](docs/development/frontend-issue-acceptance.md)及[原PR概述](docs/development/pr-25-26.md)保留为历史记录。
 
 ## 隐私与安全说明
 

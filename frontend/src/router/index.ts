@@ -10,6 +10,7 @@ const router = createRouter({
     { path: '/', name: 'home', component: HomeView },
     { path: '/community', component: () => import('@/features/community/CommunityFeed.vue') },
     { path: '/community/mine', component: () => import('@/features/community/CommunityFeed.vue'), meta: { requiresAuth: true } },
+    { path: '/community/follows', component: () => import('@/features/community/AnimalFollows.vue'), meta: { requiresAuth: true } },
     { path: '/community/new', component: () => import('@/features/community/PostEditor.vue'), meta: { requiresAuth: true } },
     { path: '/community/:id/edit', component: () => import('@/features/community/PostEditor.vue'), meta: { requiresAuth: true } },
     { path: '/community/:id/history', component: () => import('@/features/community/PostHistory.vue'), meta: { requiresAuth: true } },

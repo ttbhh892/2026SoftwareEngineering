@@ -106,8 +106,10 @@ test('sync ignores pull requests/unmanaged issues and aborts before writes for m
 test('actual repository plan contains unique codes, valid acyclic dependencies and all task issues', () => {
   const plan = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'issue-plan.json'), 'utf8'));
   const entries = validatePlan(plan, 'ttbhh892/2026SoftwareEngineering');
-  assert.equal(entries.size, 46);
-  assert.equal(plan.issues.filter(issue => issue.kind === 'task').length, 41);
+  assert.equal(entries.size, 50);
+  assert.equal(plan.issues.filter(issue => issue.kind === 'task').length, 45);
   assert.equal(entries.get(59).title, '[UC01-01] 个人资料编辑、头像与私密联系方式');
   for (let number = 14; number <= 59; number++) assert.ok(entries.has(number));
+  for (const number of [76, 77, 78, 79]) assert.ok(entries.has(number));
+  for (const number of [76, 77, 78, 79]) assert.ok(entries.get(51).dependsOn.includes(number));
 });

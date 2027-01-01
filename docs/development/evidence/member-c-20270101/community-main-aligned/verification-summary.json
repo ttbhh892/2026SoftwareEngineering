@@ -1,0 +1,21 @@
+{
+  "specBaseline": "1ecd8b6fe41970bcfa154729b81ff275a861cb45",
+  "backendVerify": {
+    "tests": 56,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frontendUnitTests": 30,
+  "productionBuild": "passed",
+  "openapi": {
+    "valid": true,
+    "warnings": 45
+  },
+  "browser": {
+    "realDependencyGuards": 3,
+    "contractDoubleCases": 5
+  },
+  "externalRealIntegration": "pending #76 #77 #78 #79",
+  "issue51Closable": false
+}
