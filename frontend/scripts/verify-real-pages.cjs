@@ -11,7 +11,7 @@ fs.writeFileSync(configPath,'import config from '+JSON.stringify(configImport.st
 const prefix='weball_'+Date.now().toString(36)+'_'+randomBytes(2).toString('hex');
 const names=[prefix+'_user',prefix+'_admin',prefix+'_other'];const password='E2e!'+randomBytes(12).toString('hex');
 const area=(BigInt(Date.now())*1000000n+BigInt(parseInt(randomBytes(2).toString('hex'),16))).toString();
-const animalId=(BigInt(area)+1n).toString();const results=[],errors=[];let child,browser,user,admin,guest,api;let userId,userToken,adminToken,otherToken;const clues={};
+const animalId=(BigInt(area)+1n).toString();const results=[],errors=[],blockers=[];let child,browser,user,admin,guest,api;let userId,userToken,adminToken,otherToken;const clues={};
 function sql(statement){return execFileSync('docker',['exec','-i',mysqlContainer,'sh','-c','MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u"$MYSQL_USER" "$MYSQL_DATABASE" --default-character-set=utf8mb4 --batch --skip-column-names'],{input:statement,encoding:'utf8',windowsHide:true}).trim()}
 function decode(text){return text?JSON.parse(text,(_key,v,ctx)=>typeof v==='number'&&Number.isInteger(v)&&!Number.isSafeInteger(v)?ctx.source:v):null}
 async function request(path,expected,{token,method='GET',body,key}={}){
@@ -22,7 +22,7 @@ async function check(name,fn,kind='real'){try{await fn();results.push({name,kind
 async function go(page,path){await page.evaluate(async path=>{const {default:router}=await import('/src/router/index.ts');await router.push(path)},path)}
 async function logIn(page,name){await page.goto(base+'/login');await page.getByLabel('用户名').fill(name);await page.getByLabel('密码',{exact:true}).fill(password);await page.getByRole('button',{name:'登录',exact:true}).click();await page.waitForURL(u=>u.pathname==='/workspace')}
 async function snap(page,name){await page.screenshot({path:evidence+'/'+name+'.png',fullPage:true})}
-async function selectClue(page,id){const detail=page.waitForResponse(r=>r.url().endsWith('/animal-clues/'+id)&&r.request().method()==='GET');await page.locator('.clue-list-row').filter({hasText:prefix+' '+Object.keys(clues).find(k=>clues[k].id===id)}).click();await detail;await page.locator('.review-decision-form').waitFor()}
+async function selectClue(page,id){await Promise.all([page.waitForResponse(r=>r.url().endsWith('/animal-clues/'+id)&&r.request().method()==='GET'),page.locator('.clue-list-row').filter({hasText:prefix+' '+Object.keys(clues).find(k=>clues[k].id===id)}).click()]);await page.locator('.review-decision-form').waitFor()}
 async function submitReview(page){const response=page.waitForResponse(r=>r.url().includes('/animal-clues/')&&r.request().method()==='POST');await page.getByRole('button',{name:'保存核实决定',exact:true}).click();assert.equal((await response).status(),200);await page.locator('.review-decision-form').waitFor({state:'hidden'})}
 function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance":'+JSON.stringify(appearance)+',"foundAt":'+JSON.stringify(new Date(Date.now()-60000).toISOString())+',"mediaIds":['+mediaIds.join(',')+']}' }
 (async()=>{
@@ -52,21 +52,22 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
  await check('普通用户无审核入口、直接访问审核页被拦截',async()=>{
   await logIn(user,names[0]);assert.equal(await user.getByRole('link',{name:'最终批准',exact:true}).count(),0);await go(user,'/reviews/clues');await user.waitForURL(u=>u.pathname==='/workspace');await request('/animal-clues?view=VERIFICATION',403,{token:userToken});await request('/animal-clues?view=PENDING_APPROVAL',403,{token:userToken});await snap(user,'04-workspace');
  });
- await check('依赖探测：区域接口缺失时禁用#25提交',async()=>{
-  await go(user,'/clues/new');await user.getByText('活动区域暂不可用，暂时无法提交新线索。',{exact:true}).waitFor();assert.equal(await user.getByRole('button',{name:'提交线索',exact:true}).isDisabled(),true);await request('/activity-areas',404,{token:userToken});await snap(user,'05-area-blocker');
- },'dependency-probe');
+ await check('#25 真实公开区域接口与线索表单可用',async()=>{
+  const publicAreas=await request('/activity-areas',200);assert.ok(publicAreas.some(a=>String(a.id)===area));assert.ok(publicAreas.every(a=>Object.keys(a).every(k=>['id','publicName'].includes(k))));
+  await go(user,'/clues/new');await user.getByLabel('发现区域').selectOption(area);assert.equal(await user.getByRole('button',{name:'提交线索',exact:true}).isDisabled(),false);await snap(user,'05-real-area');
+ });
  let mediaId;
- await check('#25 上传组件：真实MinIO预览、格式反馈与读取隔离（区域夹具）',async()=>{
-  await user.route('**/api/v1/activity-areas',route=>route.fulfill({json:[{id:area,publicName:'联调模糊区域'}]}));await go(user,'/clues');await go(user,'/clues/new');await user.getByLabel('发现区域').selectOption(area);const input=user.getByLabel('上传线索图片');
+ await check('#25 真实上传组件、格式反馈与私密预览',async()=>{
+  const input=user.getByLabel('上传线索图片');
   await input.setInputFiles({name:'not-image.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg/>')});await user.getByRole('alert').filter({hasText:'请选择 JPG 或 PNG'}).waitFor();
   const bad=user.waitForResponse(r=>r.url().endsWith('/media')&&r.request().method()==='POST');await input.setInputFiles({name:'bad.png',mimeType:'image/png',buffer:Buffer.from('not actually png')});assert.equal((await bad).status(),422);await user.getByRole('alert').filter({hasText:'请求编号'}).waitFor();
   const png=await user.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const x=c.getContext('2d');x.fillStyle='#f5d77b';x.fillRect(0,0,16,16);return c.toDataURL('image/png').split(',')[1]});
   const uploaded=user.waitForResponse(r=>r.url().endsWith('/media')&&r.request().method()==='POST');await input.setInputFiles({name:'photo.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});const response=await uploaded;assert.equal(response.status(),201);mediaId=String(decode(await response.text()).id);await user.locator('.private-image img').waitFor();assert.ok(await user.locator('.private-image img').evaluate(e=>e.complete&&e.naturalWidth>0));await snap(user,'06-clue-upload');
-  await request('/media/'+mediaId,404,{token:otherToken});await request('/media/'+mediaId,404);await go(user,'/clues');await user.unroute('**/api/v1/activity-areas');
- },'contract-fixture');
- await check('依赖探测：#28绑定缺失阻塞带图提交',async()=>{
-  const before=sql('SELECT COUNT(*) FROM animal_clues WHERE reporter_id='+userId+';');const response=await request('/animal-clues',503,{method:'POST',token:userToken,body:clueBody(prefix+' image-blocker',[mediaId]),key:randomUUID()});assert.equal(response.code,'MEDIA_SERVICE_UNAVAILABLE');assert.equal(sql('SELECT COUNT(*) FROM animal_clues WHERE reporter_id='+userId+';'),before);
- },'dependency-probe');
+  await request('/media/'+mediaId,404,{token:otherToken});await request('/media/'+mediaId,404);
+ });
+ await check('#25 无替身：真实区域、上传、带图提交与本人详情',async()=>{
+  await user.getByLabel('外观与现场情况').fill(prefix+' image');const response=user.waitForResponse(r=>r.url().endsWith('/animal-clues')&&r.request().method()==='POST');await user.getByRole('button',{name:'提交线索',exact:true}).click();const r=await response;assert.equal(r.status(),201);clues.image=decode(await r.text());await user.waitForURL(u=>u.pathname==='/clues');await user.locator('.private-image img').waitFor();assert.equal(sql('SELECT COUNT(*) FROM media_bindings WHERE media_id='+mediaId+' AND target_id='+clues.image.id+';'),'1');await snap(user,'22-real-image-submission');
+ });
  await check('真实本人线索列表、详情、刷新与他人访问404',async()=>{
   for(const name of ['new','link','more','reject','expire','return'])clues[name]=await request('/animal-clues',201,{method:'POST',token:userToken,body:clueBody(prefix+' '+name),key:randomUUID()});
   await go(user,'/clues');await user.getByRole('button',{name:'刷新',exact:true}).click();await user.locator('.clue-list-row').filter({hasText:prefix+' new'}).click();await user.locator('.compact-details').waitFor();await user.reload();await user.locator('.clue-list-row').first().waitFor();await snap(user,'07-my-clues');await request('/animal-clues/'+clues.new.id,404,{token:otherToken});
@@ -78,10 +79,16 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
   await admin.getByRole('button',{name:'刷新',exact:true}).click();await admin.locator('.review-item').filter({hasText:userId}).getByRole('button',{name:'查看并审核 →'}).click();await admin.getByLabel('审核说明').fill('可参与时段已核实');await snap(admin,'09-volunteer-review');await admin.getByRole('button',{name:'确认通过',exact:true}).click();await admin.getByText('申请已通过，对应志愿者资格已生效。').waitFor();
   await user.getByRole('button',{name:'刷新申请状态',exact:true}).click();await user.getByRole('heading',{name:'志愿者资格已生效',exact:true}).waitFor();await user.getByRole('link',{name:'线索核实',exact:true}).waitFor();
  });
+ await check('#26 带图审核可见性核对（失败则记录依赖阻塞）',async()=>{
+  await go(user,'/reviews/clues');await selectClue(user,clues.image.id);await user.getByLabel('处理说明').fill('联调生成图片，核实为测试夹具');await submitReview(user);
+  await go(admin,'/admin/clues');await selectClue(admin,clues.image.id);const mediaResponse=await api.get(base+'/api/v1/media/'+mediaId,{headers:{Authorization:'Bearer '+adminToken}});
+  if(mediaResponse.status()!==200){assert.equal(mediaResponse.status(),404);await admin.getByText('图片暂不可查看',{exact:true}).waitFor();assert.equal(await admin.getByRole('button',{name:'确认批准',exact:true}).isDisabled(),true);blockers.push({issue:26,dependency:28,code:'REVIEWER_MEDIA_404',detail:'待批准线索的有权管理员无法读取附件，返回404；需D与B提供按业务对象授权读取'});await snap(admin,'23-review-image-blocked');}
+  else {await admin.locator('.private-image img').waitFor();await snap(admin,'23-review-image-visible');}
+ });
  await check('志愿者新建建议与管理员批准建档分离',async()=>{
   await go(user,'/reviews/clues');await selectClue(user,clues.new.id);await user.getByLabel('处理说明').fill('已现场确认');await snap(user,'10-clue-review');await submitReview(user);assert.equal((await request('/animal-clues/'+clues.new.id,200,{token:userToken})).status,'PENDING_APPROVAL');
   await request('/admin/animal-clues/'+clues.new.id+'/approve',403,{method:'POST',token:userToken,body:{decision:'APPROVE_CREATE_ANIMAL',version:1,species:'CAT'}});
-  await go(admin,'/admin/clues');await selectClue(admin,clues.new.id);await admin.getByRole('button',{name:'确认批准',exact:true}).click();await admin.getByRole('alert').filter({hasText:'请明确选择动物种类'}).waitFor();await admin.getByLabel('动物种类').selectOption('CAT');await admin.getByRole('alert').filter({hasText:'请明确选择动物种类'}).waitFor({state:'hidden'});await admin.getByLabel('档案名称').fill(prefix+' 新档案');await snap(admin,'11-clue-approval');
+  await go(admin,'/admin/clues');await admin.getByRole('button',{name:'刷新',exact:true}).click();await selectClue(admin,clues.new.id);await admin.getByRole('button',{name:'确认批准',exact:true}).click();await admin.getByRole('alert').filter({hasText:'请明确选择动物种类'}).waitFor();await admin.getByLabel('动物种类').selectOption('CAT');await admin.getByRole('alert').filter({hasText:'请明确选择动物种类'}).waitFor({state:'hidden'});await admin.getByLabel('档案名称').fill(prefix+' 新档案');await snap(admin,'11-clue-approval');
   const response=admin.waitForResponse(r=>r.url().endsWith('/approve')&&r.request().method()==='POST');await admin.getByRole('button',{name:'确认批准',exact:true}).click();assert.equal((await response).status(),200);const current=await request('/animal-clues/'+clues.new.id,200,{token:userToken});assert.equal(current.status,'CREATED_ANIMAL');assert.equal((await request('/animals/'+current.animalId,200)).displayName,prefix+' 新档案');
  });
  await check('关联目标分页选择、精确int64提交与批准关联',async()=>{
@@ -100,11 +107,11 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
   let writes=0;const counter=r=>{if(r.url().includes('/approve')&&r.method()==='POST')writes++};admin.on('request',counter);await admin.getByLabel('动物种类').selectOption('CAT');const response=admin.waitForResponse(r=>r.url().endsWith('/approve')&&r.request().method()==='POST');await admin.getByRole('button',{name:'确认批准',exact:true}).click();assert.equal((await response).status(),409);await admin.getByText('记录已发生变化。列表已刷新，请重新选择并确认，不会自动重试。').waitFor();assert.equal(writes,1);admin.off('request',counter);await snap(admin,'12-version-conflict');
   await user.getByRole('button',{name:'刷新',exact:true}).click();await selectClue(user,clues.return.id);await user.getByLabel('核实决定').selectOption('REJECT');await user.getByLabel('处理说明').fill('再次核实后不满足建档条件');await submitReview(user);
  });
- await check('契约夹具：提交响应丢失后复用幂等键、真实持久化仅一次',async()=>{
-  await user.route('**/api/v1/activity-areas',route=>route.fulfill({json:[{id:area,publicName:'联调模糊区域'}]}));await go(user,'/clues/new');await user.getByLabel('发现区域').selectOption(area);await user.getByLabel('外观与现场情况').fill(prefix+' retry');let firstKey;let firstId;
+ await check('#25 真实区域与写入：响应丢失后幂等重试',async()=>{
+  await go(user,'/clues/new');await user.getByLabel('发现区域').selectOption(area);await user.getByLabel('外观与现场情况').fill(prefix+' retry');let firstKey;let firstId;
   await user.route('**/api/v1/animal-clues',async route=>{if(route.request().method()!=='POST')return route.continue();firstKey=route.request().headers()['idempotency-key'];const response=await route.fetch();assert.equal(response.status(),201);firstId=String(decode(await response.text()).id);await route.abort('failed')},{times:1});
-  await user.getByRole('button',{name:'提交线索',exact:true}).click();await user.getByRole('alert').waitFor();const response=user.waitForResponse(r=>r.url().endsWith('/animal-clues')&&r.request().method()==='POST');await user.getByRole('button',{name:'提交线索',exact:true}).click();const retried=await response;assert.equal(retried.status(),201);assert.equal(retried.request().headers()['idempotency-key'],firstKey);assert.equal(String(decode(await retried.text()).id),firstId);await user.waitForURL(u=>u.pathname==='/clues');assert.equal(sql("SELECT COUNT(*) FROM animal_clues WHERE reporter_id="+userId+" AND appearance='"+prefix+" retry';"),'1');await snap(user,'13-clue-submitted');await user.unroute('**/api/v1/activity-areas');
- },'contract-fixture');
+  await user.getByRole('button',{name:'提交线索',exact:true}).click();await user.getByRole('alert').waitFor();const response=user.waitForResponse(r=>r.url().endsWith('/animal-clues')&&r.request().method()==='POST');await user.getByRole('button',{name:'提交线索',exact:true}).click();const retried=await response;assert.equal(retried.status(),201);assert.equal(retried.request().headers()['idempotency-key'],firstKey);assert.equal(String(decode(await retried.text()).id),firstId);await user.waitForURL(u=>u.pathname==='/clues');assert.equal(sql("SELECT COUNT(*) FROM animal_clues WHERE reporter_id="+userId+" AND appearance='"+prefix+" retry';"),'1');await snap(user,'13-clue-submitted');
+ },'real-network-fault');
  await check('375px主要页面无横向溢出、无脚本异常',async()=>{
   await user.setViewportSize({width:375,height:812});
   for(const [path,name]of [['/workspace','15-mobile-workspace'],['/volunteer/apply','16-mobile-volunteer'],['/clues','17-mobile-clues'],['/clues/new','18-mobile-create'],['/reviews/clues','19-mobile-review']]){await go(user,path);await user.locator('h1').waitFor();assert.equal(await user.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,path+' overflow');await snap(user,name)}
@@ -116,7 +123,7 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
   const list=names.map(n=>"'"+n+"'").join(',');const ids='SELECT id FROM users WHERE username IN ('+list+')';
   const keys=sql('SELECT object_key FROM media_files WHERE owner_id IN ('+ids+');').split('\n').filter(Boolean);
   for(const key of keys)execFileSync('docker',['exec',minioContainer,'sh','-c','mc alias set e2e http://localhost:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc rm "e2e/campus-media/$1"','sh',key],{stdio:'pipe',windowsHide:true});
-  sql('START TRANSACTION; DELETE FROM animal_clue_decisions WHERE clue_id IN (SELECT id FROM animal_clues WHERE reporter_id IN ('+ids+')); DELETE FROM animal_clues WHERE reporter_id IN ('+ids+'); DELETE FROM animals WHERE area_id='+area+'; DELETE FROM activity_areas WHERE id='+area+'; DELETE FROM volunteer_applications WHERE applicant_id IN ('+ids+'); DELETE FROM volunteer_capabilities WHERE user_id IN ('+ids+'); DELETE FROM audit_logs WHERE operator_id IN ('+ids+'); DELETE FROM notification_outbox WHERE recipient_id IN ('+ids+'); DELETE FROM idempotency_records WHERE user_id IN ('+ids+'); DELETE FROM media_files WHERE owner_id IN ('+ids+'); DELETE FROM auth_sessions WHERE user_id IN ('+ids+'); DELETE FROM user_roles WHERE user_id IN ('+ids+'); DELETE FROM users WHERE username IN ('+list+'); COMMIT;');console.log('CLEANUP temporary users, media objects and business fixtures removed');
+  sql('START TRANSACTION; DELETE FROM media_bindings WHERE media_id IN (SELECT id FROM media_files WHERE owner_id IN ('+ids+')); DELETE FROM animal_clue_decisions WHERE clue_id IN (SELECT id FROM animal_clues WHERE reporter_id IN ('+ids+')); DELETE FROM animal_clues WHERE reporter_id IN ('+ids+'); DELETE FROM animals WHERE area_id='+area+'; DELETE FROM activity_areas WHERE id='+area+'; DELETE FROM volunteer_applications WHERE applicant_id IN ('+ids+'); DELETE FROM volunteer_capabilities WHERE user_id IN ('+ids+'); DELETE FROM audit_logs WHERE operator_id IN ('+ids+'); DELETE FROM notification_outbox WHERE recipient_id IN ('+ids+'); DELETE FROM idempotency_records WHERE user_id IN ('+ids+'); DELETE FROM media_files WHERE owner_id IN ('+ids+'); DELETE FROM auth_sessions WHERE user_id IN ('+ids+'); DELETE FROM user_roles WHERE user_id IN ('+ids+'); DELETE FROM users WHERE username IN ('+list+'); COMMIT;');console.log('CLEANUP temporary users, media objects and business fixtures removed');
  }catch(e){console.error('CLEANUP FAILED',e.message.slice(0,250));process.exitCode=1}
- fs.writeFileSync(evidence+'/results.json',JSON.stringify({timestamp:new Date().toISOString(),baseCommit:execFileSync('git',['rev-parse','HEAD'],{cwd,encoding:'utf8',windowsHide:true}).trim(),mockEnabled:false,results,pageErrors:errors},null,2));console.log('RESULT',results.filter(r=>r.passed).length+'/'+results.length);
+ fs.writeFileSync(evidence+'/results.json',JSON.stringify({timestamp:new Date().toISOString(),baseCommit:execFileSync('git',['rev-parse','HEAD'],{cwd,encoding:'utf8',windowsHide:true}).trim(),mockEnabled:false,scopeIssues:[25,26],blockers,results,pageErrors:errors},null,2));console.log('RESULT',results.filter(r=>r.passed).length+'/'+results.length,'BLOCKERS',blockers.length);if(blockers.length&&!process.exitCode)process.exitCode=2;
 });

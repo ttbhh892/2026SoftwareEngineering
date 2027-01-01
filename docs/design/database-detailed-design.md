@@ -131,7 +131,9 @@ backend/src/main/resources/db/migration/
 ├── V1502__admin_user_lookup.sql
 ├── V1503__create_animal_core_tables.sql
 ├── V1504__create_animal_clue_decisions.sql
-└── V1505__create_media_files.sql
+├── V1505__create_media_files.sql
+├── V1506__create_media_bindings.sql
+└── V1507__create_community_posts.sql
 
 notification-service/src/main/resources/db/migration/
 └── V1000__create_notification_tables.sql
@@ -139,6 +141,8 @@ notification-service/src/main/resources/db/migration/
 
 V1503交付#21的区域、动物与线索基础表；V1504保存#22/#23的追加式核实/批准证据；V1505创建#28的媒体元数据表，避免与动物模块复用V1503。`media_ids`仅保存媒体引用ID，不替代#28的安全元数据和授权绑定。后续观察、归并、喂养和救助等表按各任务新增迁移，不复用已执行版本。
 
+
+V1507新增社区自己的`community_posts`与`community_post_history`：动态保存作者、正文、话题、可见范围、状态和版本；历史按`post_id + resulting_version`唯一约束保留发布/编辑/删除快照。列表分别以公开可见条件、作者和关联对象建立索引。目前只开放PUBLIC文字动态，社区图片与跨领域引用尚未接通，不能把这些字段的存在当作功能完成。
 
 迁移脚本提交后不得修改已经在共享环境执行过的版本，应新增后续迁移。CI使用空MySQL容器执行全部迁移，并运行约束和索引相关集成测试。
 

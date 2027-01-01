@@ -56,7 +56,7 @@ class DatabaseMigrationTests {
             }
             var latest=Flyway.configure().dataSource(url,user,password).locations("classpath:db/migration").load();
             // V1503 animal tables, V1504 clue decisions, V1505 media metadata, V1506 media bindings.
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(4);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(5); // Also V1507 community posts.
             latest.validate();
             assertThat(latest.migrate().migrationsExecuted).isZero();
             try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT COUNT(*) FROM users WHERE id=99001")) {

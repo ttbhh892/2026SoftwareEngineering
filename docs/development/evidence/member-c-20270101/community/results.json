@@ -1,0 +1,48 @@
+{
+  "timestamp": "2027-01-01T12:30:49.349Z",
+  "scopeIssue": 51,
+  "mockEnabled": false,
+  "results": [
+    {
+      "name": "社区真实账号、公开查询及能力限制",
+      "passed": true
+    },
+    {
+      "name": "匿名发布入口跳转、真实登录返回表单与必填校验",
+      "passed": true
+    },
+    {
+      "name": "真实发布响应丢失后复用幂等键、不执行正文脚本",
+      "passed": true
+    },
+    {
+      "name": "公开话题筛选与本人列表、刷新持久化",
+      "passed": true
+    },
+    {
+      "name": "旧版本409阻止继续提交、重新加载后编辑与历史",
+      "passed": true
+    },
+    {
+      "name": "越权修改删除、私有历史及未登录本人列表拒绝",
+      "passed": true
+    },
+    {
+      "name": "本人删除后公开列表详情不可读，历史保留",
+      "passed": true
+    },
+    {
+      "name": "发布限流429、幂等重放不重复计数",
+      "passed": true
+    },
+    {
+      "name": "媒体、关联、受限范围和领养能力缺失不伪造成功",
+      "passed": true
+    },
+    {
+      "name": "375px社区、发布、本人历史无溢出与脚本异常",
+      "passed": true
+    }
+  ],
+  "pageErrors": []
+}

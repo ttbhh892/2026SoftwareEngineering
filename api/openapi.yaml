@@ -668,6 +668,23 @@ paths:
         '200': {description: 已处理, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
         '409': {$ref: '#/components/responses/Conflict'}
   /community/posts:
+    get:
+      tags: [Community]
+      summary: 查询公开动态或本人动态
+      description: 当前交付PUBLIC普通文字动态。view=MINE必须登录，且仅返回本人记录；可包含已删除记录用于本人历史管理。未接通的图片与关联能力不伪造成功。
+      security: [{}, {bearerAuth: []}]
+      parameters:
+        - {name: view, in: query, schema: {type: string, enum: [PUBLIC, MINE], default: PUBLIC}}
+        - {name: topic, in: query, schema: {type: string, maxLength: 24}}
+        - {name: referenceType, in: query, schema: {type: string, enum: [ANIMAL, RESCUE, ADOPTION]}}
+        - {name: referenceId, in: query, schema: {type: integer, format: int64, minimum: 1}}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 12}}
+        - {name: sort, in: query, schema: {type: string, enum: ['createdAt,asc', 'createdAt,desc'], default: 'createdAt,desc'}}
+      responses:
+        '200': {description: 分页动态, content: {application/json: {schema: {$ref: '#/components/schemas/CommunityPostPage'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
     post:
       tags: [Community]
       summary: 发布社区动态或领养日记
@@ -680,6 +697,101 @@ paths:
       responses:
         '201': {description: 已发布, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {description: 单实例按用户每自然分钟发布配额耗尽；幂等重放不再次计数}
+        '503': {description: 图片绑定、关联对象校验、受限范围或领养关系能力尚未接通，拒绝写入且不伪造成功}
+  /community/posts/capabilities:
+    get:
+      tags: [Community]
+      summary: 查询当前社区开放的发布能力
+      security: []
+      responses:
+        '200':
+          description: 仅开放已经真实接通的能力；当前为PUBLIC普通文字动态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publicText: {type: boolean}
+                  communityImages: {type: boolean}
+                  referenceTypes: {type: array, items: {type: string, enum: [ANIMAL, RESCUE, ADOPTION]}}
+                  visibilities: {type: array, items: {type: string, enum: [PUBLIC, RELATED_VOLUNTEERS, ADMINS_ONLY]}}
+                  adoptionDiary: {type: boolean}
+                  maxContentLength: {type: integer}
+                  publishPerMinute: {type: integer}
+  /community/posts/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [Community]
+      summary: 查询公开可见动态
+      security: []
+      responses:
+        '200': {description: 动态, content: {application/json: {schema: {$ref: '#/components/schemas/CommunityPost'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      tags: [Community]
+      summary: 本人以当前版本修改动态正文与话题
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content, version]
+              properties:
+                content: {type: string, minLength: 1, maxLength: 5000}
+                topics: {type: array, maxItems: 5, items: {type: string, minLength: 1, maxLength: 24}}
+                version: {type: integer, minimum: 0}
+      responses:
+        '200': {description: 已修改, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [Community]
+      summary: 本人以当前版本软删除动态，保留历史与审计
+      parameters: [{name: version, in: query, required: true, schema: {type: integer, minimum: 0}}]
+      responses:
+        '200': {description: 已删除, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /community/posts/{id}/history:
+    get:
+      tags: [Community]
+      summary: 本人查询动态发布、修改与删除历史
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 10}}
+      responses:
+        '200':
+          description: 本人历史分页，按版本倒序
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page: {type: integer}
+                  size: {type: integer}
+                  total: {type: integer, format: int64}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        action: {type: string, enum: [CREATE, EDIT, DELETE]}
+                        content: {type: string}
+                        topics: {type: array, items: {type: string}}
+                        status: {type: string}
+                        version: {type: integer}
+                        createdAt: {type: string, format: date-time}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /community/posts/{id}/comments:
     post:
       tags: [Community]
@@ -1052,13 +1164,39 @@ components:
         version: {type: integer, minimum: 0}
     CommunityPostCreate:
       type: object
-      required: [postType, animalId, content]
+      required: [postType, content]
       properties:
         postType: {type: string, enum: [UPDATE, ADOPTION_DIARY]}
-        animalId: {type: integer, format: int64}
-        content: {type: string, maxLength: 5000}
+        animalId: {type: integer, format: int64, minimum: 1, description: 可选动物关联，须真实公开校验端口接通；与其他关联字段互斥}
+        rescueEventId: {type: integer, format: int64, minimum: 1, description: 可选救助关联，须由救助领域校验}
+        adoptionRelationId: {type: integer, format: int64, minimum: 1, description: 可选领养关联，须由领养领域校验}
+        content: {type: string, minLength: 1, maxLength: 5000}
+        topics: {type: array, maxItems: 5, uniqueItems: true, items: {type: string, minLength: 1, maxLength: 24}}
         mediaIds: {type: array, maxItems: 9, items: {type: integer, format: int64}}
-        visibility: {type: string, enum: [PUBLIC, RELATED_VOLUNTEERS, ADMINS_ONLY], description: 领养日记可选择范围，普通动态按授权规则校验}
+        visibility: {type: string, enum: [PUBLIC, RELATED_VOLUNTEERS, ADMINS_ONLY], default: PUBLIC, description: 当前实现PUBLIC；其他范围及领养日记在真实策略接通前返回503}
+    CommunityPost:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        authorId: {type: integer, format: int64}
+        postType: {type: string}
+        content: {type: string}
+        topics: {type: array, items: {type: string}}
+        mediaIds: {type: array, items: {type: integer, format: int64}}
+        referenceType: {type: string, nullable: true}
+        referenceId: {type: integer, format: int64, nullable: true}
+        visibility: {type: string}
+        status: {type: string, enum: [VISIBLE, DELETED]}
+        version: {type: integer}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    CommunityPostPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/CommunityPost'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer, format: int64}
     CommentCreate:
       type: object
       required: [content]

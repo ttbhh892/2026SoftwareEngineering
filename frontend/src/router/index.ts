@@ -8,6 +8,12 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', name: 'home', component: HomeView },
+    { path: '/community', component: () => import('@/features/community/CommunityFeed.vue') },
+    { path: '/community/mine', component: () => import('@/features/community/CommunityFeed.vue'), meta: { requiresAuth: true } },
+    { path: '/community/new', component: () => import('@/features/community/PostEditor.vue'), meta: { requiresAuth: true } },
+    { path: '/community/:id/edit', component: () => import('@/features/community/PostEditor.vue'), meta: { requiresAuth: true } },
+    { path: '/community/:id/history', component: () => import('@/features/community/PostHistory.vue'), meta: { requiresAuth: true } },
+    { path: '/community/:id', component: () => import('@/features/community/PostDetail.vue') },
     { path: '/animals', component: () => import('@/features/animals/AnimalList.vue') },
     { path: '/animals/:id', component: () => import('@/features/animals/AnimalDetail.vue') },
     { path: '/clues/new', component: () => import('@/features/clues/ClueCreate.vue'), meta: { requiresAuth: true } },
