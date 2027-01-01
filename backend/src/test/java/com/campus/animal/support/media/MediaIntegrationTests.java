@@ -101,6 +101,20 @@ class MediaIntegrationTests {
         assertThat(db.queryForObject("SELECT COUNT(*) FROM media_files WHERE id=?",Integer.class,id)).isZero();
     }
 
+    @Test void pendingAnimalPhotoIsReadableOnlyByAuthorizedReviewers() throws Exception {
+        byte[] png=image(); long mediaId=media.upload(ownerId,"ANIMAL_CLUE",file("photo.png","image/png",png)).id();
+        when(objects.get(any())).thenReturn(png);
+        long clueId=clues.create(new CurrentUser(ownerId,Set.of("USER")),command(mediaId),UUID.randomUUID().toString(),"review-media").id();
+        var reviewer=new CurrentUser(otherId,Set.of("VOLUNTEER"));
+        assertThat(media.readForActor(mediaId,reviewer).bytes()).isEqualTo(png);
+        assertThatThrownBy(()->media.readForActor(mediaId,new CurrentUser(otherId,Set.of("USER")))).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(()->media.read(mediaId,null)).isInstanceOf(BusinessException.class);
+        clues.review(reviewer,clueId,new ClueCommands.Review(ReviewDecision.RECOMMEND_CREATE_ANIMAL,null,"现场核实",0),"review-media");
+        assertThat(media.readForActor(mediaId,reviewer).bytes()).isEqualTo(png);
+        assertThatThrownBy(()->media.readForActor(mediaId,new CurrentUser(otherId+1,Set.of("VOLUNTEER")))).isInstanceOf(BusinessException.class);
+        assertThat(media.readForActor(mediaId,new CurrentUser(otherId,Set.of("ADMIN"))).bytes()).isEqualTo(png);
+    }
+
     private ClueCommands.Create command(long mediaId) {
         return new ClueCommands.Create(areaId,"照片线索",Instant.parse("2026-01-01T00:00:00Z"),List.of(mediaId));
     }

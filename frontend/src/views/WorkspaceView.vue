@@ -8,6 +8,7 @@ const session = useSessionStore()
   <div class="dashboard-welcome"><div><span class="home-kicker">校园共护计划</span><h2>从今天的小事开始</h2><p>查看你的申请，或进入需要处理的协作事项。</p></div><img src="/images/campus-kitten.png" width="1176" height="1320" alt="卡通小橘猫" /></div>
   <h2 class="dashboard-section-title">快捷入口</h2>
   <div class="workspace-grid workspace-main">
+    <RouterLink class="workspace-card" to="/rescue/cases"><h2>救助协作</h2><p>提交线索、现场核实与查看事件进展</p><strong>进入 →</strong></RouterLink>
     <RouterLink class="workspace-card" to="/clues/new"><span class="card-icon" aria-hidden="true">＋</span><h2>提供动物线索</h2><p>记录发现、提交现场情况</p><strong>进入 →</strong></RouterLink>
     <RouterLink class="workspace-card" to="/clues"><span class="card-icon peach" aria-hidden="true">⌕</span><h2>我的线索</h2><p>查看处理进度与核实意见</p><strong>进入 →</strong></RouterLink>
     <RouterLink class="workspace-card" to="/volunteer/apply"><span class="card-icon leaf" aria-hidden="true">♡</span><h2>我的志愿申请</h2><p>申请资格、查看审核结果</p><strong>进入 →</strong></RouterLink>

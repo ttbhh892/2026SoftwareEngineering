@@ -9,9 +9,9 @@ export function imageError(file: Pick<File, 'size' | 'type' | 'name'>) {
   return ''
 }
 export const mediaApi = {
-  upload: async (file: File) => {
+  upload: async (file: File, purpose: 'ANIMAL_CLUE' | 'RESCUE_CLUE' = 'ANIMAL_CLUE') => {
     const error = imageError(file); if (error) throw new Error(error)
-    const body = new FormData(); body.append('file', file); body.append('purpose', 'ANIMAL_CLUE')
+    const body = new FormData(); body.append('file', file); body.append('purpose', purpose)
     return (await apiClient.post<{ id: ApiId; status: 'READY' }>('/media', body)).data
   },
   read: async (id: ApiId): Promise<Blob> => {

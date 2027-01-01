@@ -20,7 +20,7 @@ public class DatabaseMediaBinding implements MediaBindingPort {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void validateAndBind(CurrentUser actor, List<Long> mediaIds, String targetType, long targetId) {
-        if (!"ANIMAL_CLUE".equals(targetType) || targetId <= 0 || mediaIds == null
+        if (!java.util.Set.of("ANIMAL_CLUE","RESCUE_CLUE").contains(targetType) || targetId <= 0 || mediaIds == null
                 || mediaIds.size() > 9 || new HashSet<>(mediaIds).size() != mediaIds.size()) throw invalid();
         for (Long id : mediaIds) {
             if (id == null || id <= 0) throw invalid();
@@ -28,7 +28,7 @@ public class DatabaseMediaBinding implements MediaBindingPort {
                     (rs, n) -> new MediaState(rs.getLong("owner_id"), rs.getString("purpose"),
                             rs.getString("status")), id);
             if (rows.isEmpty() || rows.get(0).ownerId() != actor.userId()) throw forbidden();
-            if (!"ANIMAL_CLUE".equals(rows.get(0).purpose()) || !"READY".equals(rows.get(0).status())) throw invalid();
+            if (!targetType.equals(rows.get(0).purpose()) || !"READY".equals(rows.get(0).status())) throw invalid();
             if (db.queryForObject("SELECT COUNT(*) FROM media_bindings WHERE media_id = ?", Integer.class, id) != 0)
                 throw invalid();
             db.update("INSERT INTO media_bindings(media_id, target_type, target_id) VALUES (?, ?, ?)",
@@ -52,6 +52,20 @@ public class DatabaseMediaBinding implements MediaBindingPort {
             if (rows.isEmpty() || !"ANIMAL_CLUE".equals(rows.get(0).purpose())
                     || !"READY".equals(rows.get(0).status())) throw invalid();
         }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void validateBoundReferences(CurrentUser actor,List<Long> mediaIds,String targetType,long targetId) {
+        if(!java.util.Set.of("ANIMAL_CLUE","RESCUE_CLUE").contains(targetType) || targetId<=0
+                || (!actor.hasRole("VOLUNTEER") && !actor.hasRole("ADMIN"))) throw forbidden();
+        for(long id:mediaIds) {
+            var states=db.query("SELECT status,purpose FROM media_files WHERE id=? FOR UPDATE",
+                (r,n)->r.getString("status")+":"+r.getString("purpose"),id);
+            if(states.isEmpty() || !states.get(0).equals("READY:"+targetType)) throw invalid();
+            if(db.queryForObject("SELECT COUNT(*) FROM media_bindings WHERE media_id=? AND target_type=? AND target_id=?",Integer.class,id,targetType,targetId)!=1) throw invalid();
+        }
+        if(db.queryForObject("SELECT COUNT(*) FROM media_bindings WHERE target_type=? AND target_id=?",Integer.class,targetType,targetId)!=mediaIds.size()) throw invalid();
     }
 
     private static BusinessException invalid() {
