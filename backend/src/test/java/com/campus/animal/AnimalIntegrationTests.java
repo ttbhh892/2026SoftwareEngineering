@@ -182,6 +182,14 @@ class AnimalIntegrationTests {
         assertThat(detail.path("status").asText()).isEqualTo("CREATED_ANIMAL");
         assertThat(response(call("GET","/animals/"+detail.path("animalId").asLong(),null,null,null),200).path("species").asText()).isEqualTo("CAT");
         assertThat(db.queryForObject("SELECT COUNT(*) FROM animal_clue_decisions WHERE clue_id=?",Integer.class,id)).isEqualTo(2);
+        String history="/animal-clues/"+id+"/history";
+        var timeline=response(call("GET",history+"?page=0&size=2",null,admin.token(),null),200);
+        assertThat(timeline.path("total").asInt()).isEqualTo(3);
+        assertThat(timeline.path("items").get(0).path("action").asText()).isEqualTo("SUBMIT");
+        assertThat(timeline.path("items").get(1).path("action").asText()).isEqualTo("RECOMMEND_CREATE_ANIMAL");
+        assertThat(response(call("GET",history+"?page=1&size=2",null,admin.token(),null),200)
+                .path("items").get(0).path("action").asText()).isEqualTo("APPROVE_CREATE_ANIMAL");
+        response(call("GET",history,null,actor("USER").token(),null),404);
     }
     @Test void approvalRejectsSubstitutedBindingEvenWhenAttachmentCountMatches() throws Exception {
         Actor user=actor("USER"), volunteer=actor("VOLUNTEER"), admin=actor("ADMIN");

@@ -8,8 +8,14 @@ export interface Assessment { urgency: keyof typeof urgencies; facts: string; me
 export interface Clue { id: ApiId; areaId: ApiId; areaName: string; summary: string; status: string; version: number; reason?: string; mediaIds: ApiId[]; privateDetails?: { preciseLocation?: string; contact?: string }; assessment?: Assessment; caseId?: ApiId }
 export interface RescueCase { id: ApiId; animalId: ApiId; urgency: keyof typeof urgencies; summary: string; status: string; version: number; assessment?: Assessment; sourceClue?: Clue }
 export interface Submit { areaId: ApiId; summary: string; preciseLocation?: string; contact?: string; mediaIds: ApiId[] }
+export const taskTypes = { FIELD_CHECK: '现场确认', TRANSPORT: '运输', MEDICAL: '就医', SUPPLY: '物资准备', FOSTER: '临时安置', FOLLOW_UP: '回访' }
+export const taskCapabilities = { FEEDING: '喂养', TRANSPORT: '运输', MEDICAL_ASSIST: '医疗协助', FOSTER: '临时安置', FOLLOW_UP: '回访' }
+export const taskStatuses: Record<string, string> = { WAITING: '待认领', CLAIMED: '已认领', IN_PROGRESS: '执行中', PAUSED: '已暂停', PENDING_REVIEW: '待验收', COMPLETED: '已完成', CANCELLED: '已取消' }
+export interface TaskParticipation { id: ApiId; userId: ApiId; joinedAt: string; leftAt?: string | null; leaveReason?: string | null }
+export interface RescueTask { id: ApiId; caseId: ApiId; taskType: keyof typeof taskTypes; requiredCapability: keyof typeof taskCapabilities; deadline: string; status: string; version: number; joined: boolean; participantCount: number; canJoin: boolean; canLeave: boolean; canAssign: boolean; canStart: boolean; canResume: boolean; canPause: boolean; canCancel: boolean; goal?: string; leaderId?: ApiId; participants?: TaskParticipation[]; privateDetails?: Clue['privateDetails']; history?: { version: number; action: string; status: string; reason?: string; createdAt: string }[] }
+export interface TaskCreate { taskType: keyof typeof taskTypes; requiredCapability: keyof typeof taskCapabilities; deadline: string; goal?: string; leaderId?: ApiId; privateScope?: 'MANAGERS_ONLY' | 'ACTIVE_PARTICIPANTS' }
 export function wireBody(input: object) {
-  return JSON.stringify(input, (key, value) => ['areaId', 'animalId'].includes(key) && value != null ? wireId(value) : key === 'mediaIds' ? value.map(wireId) : value)
+  return JSON.stringify(input, (key, value) => ['areaId', 'animalId', 'leaderId', 'volunteerId'].includes(key) && value != null ? wireId(value) : key === 'mediaIds' ? value.map(wireId) : value)
 }
 export class RescueSubmissionKey {
   private body = ''; private key = ''
@@ -27,4 +33,12 @@ export const rescueApi = {
   convert: (id: ApiId, input: object, version: number): Promise<{ id: ApiId }> => post(`/rescue-clues/${id}/convert-to-case`, { ...input, version }),
   cases: async (page = 0, status = '') => (await apiClient.get<Page<RescueCase>>('/rescue-cases', { params: { page, size: 10, status: status || undefined } })).data,
   detail: async (id: ApiId) => (await apiClient.get<RescueCase>(`/rescue-cases/${id}`)).data,
+  tasks: async (id: ApiId, page = 0, status = '', mine = false) => (await apiClient.get<Page<RescueTask> & { canManage: boolean }>(`/rescue-cases/${id}/tasks`, { params: { page, size: 10, status: status || undefined, mine } })).data,
+  task: async (id: ApiId) => (await apiClient.get<RescueTask>(`/rescue-tasks/${id}`)).data,
+  createTask: (id: ApiId, input: TaskCreate): Promise<{ id: ApiId }> => post(`/rescue-cases/${id}/tasks`, input),
+  joinTask: async (id: ApiId) => (await apiClient.post(`/rescue-tasks/${id}/join`)).data,
+  assignTask: (id: ApiId, volunteerId: ApiId, reason: string, version: number) => post(`/rescue-tasks/${id}/assign`, { volunteerId, reason, version }),
+  transitionTask: (id: ApiId, action: 'start' | 'resume' | 'pause' | 'cancel', reason: string, version: number) =>
+    post(`${action === 'cancel' ? '/admin' : ''}/rescue-tasks/${id}/${action}`, { reason, version }),
+  leaveTask: (id: ApiId, reason: string, version: number) => post(`/rescue-tasks/${id}/leave`, { reason, version }),
 }

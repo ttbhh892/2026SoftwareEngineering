@@ -1,0 +1,22 @@
+{
+  "realBackend": true,
+  "results": [
+    {
+      "name": "#76 real animal picker, publish, follow, filter and unfollow",
+      "passed": true
+    },
+    {
+      "name": "#77 real rescue picker, publish, edit and clear association on mobile",
+      "passed": true
+    },
+    {
+      "name": "#40 create, claim, start, leave, assign, resume and reload on mobile",
+      "passed": true
+    },
+    {
+      "name": "#43 real resource request, approval, pickup, return and history after reload",
+      "passed": true
+    }
+  ],
+  "pageErrors": []
+}

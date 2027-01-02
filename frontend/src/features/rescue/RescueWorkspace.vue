@@ -9,6 +9,8 @@ import MediaUploader from '@/components/MediaUploader.vue'
 import PrivateImage from '@/components/PrivateImage.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
 import AnimalTargetPicker from '@/features/animals/AnimalTargetPicker.vue'
+import RescueTasks from './RescueTasks.vue'
+import RescueResources from './RescueResources.vue'
 import { rescueApi, RescueSubmissionKey, statuses, urgencies, type Clue, type RescueCase, type Assessment } from './api'
 const route = useRoute(), router = useRouter(), session = useSessionStore()
 const mode = computed(() => route.path === '/rescue/new' ? 'new' : route.path.includes('/cases') ? 'cases' : 'clues')
@@ -20,6 +22,7 @@ const clues = ref<Page<Clue>>(), cases = ref<Page<RescueCase>>(), selected = ref
 const decision = ref('VALID'), reason = ref(''), urgency = ref<Assessment['urgency']>('MEDIUM'), facts = ref(''), measures = ref('')
 const animalMode = ref('existing'), animalId = ref(''), species = ref('CAT'), appearance = ref(''), displayName = ref('')
 const keys = new RescueSubmissionKey()
+const resourceAccessVersion = ref(0)
 let sequence = 0
 async function load(nextPage = 0) {
   const current = ++sequence; loading.value = true; error.value = ''; page.value = nextPage; selected.value = undefined; caseDetail.value = undefined
@@ -75,7 +78,7 @@ watch(() => route.fullPath, () => { success.value = ''; void load() }, { immedia
       <form v-if="reviewing && selected.status === 'ASSESSED'" class="clue-form" @submit.prevent="act('convert')"><fieldset :disabled="saving"><label>动物档案<select v-model="animalMode"><option value="existing">关联已有档案</option><option value="new">创建救助档案</option></select></label><AnimalTargetPicker v-if="animalMode === 'existing'" v-model="animalId" :disabled="saving" /><template v-else><label>动物种类<select v-model="species"><option value="CAT">猫</option><option value="DOG">狗</option><option value="OTHER">其他</option></select></label><label>外观<textarea v-model="appearance" required maxlength="1000" /></label><label>名称（选填）<input v-model="displayName" maxlength="100" /></label></template><button class="primary-action">建立待分派事件</button></fieldset></form>
       </section></div>
   </template>
-  <section v-else class="surface rescue-panel"><template v-if="caseDetail"><h2>救助事件 {{ caseDetail.id }}</h2><p>{{ statuses[caseDetail.status] }} · 紧急程度：{{ urgencies[caseDetail.urgency] }}</p><p>{{ caseDetail.summary }}</p><RouterLink :to="`/animals/${caseDetail.animalId}`">关联动物档案</RouterLink><template v-if="caseDetail.assessment"><h3>现场评估</h3><p>{{ caseDetail.assessment.facts }}</p><p>{{ caseDetail.assessment.measures }}</p></template><template v-if="caseDetail.sourceClue"><h3>授权现场信息</h3><p>{{ caseDetail.sourceClue.privateDetails?.preciseLocation }}</p><p>{{ caseDetail.sourceClue.privateDetails?.contact }}</p><div class="image-grid"><PrivateImage v-for="id in caseDetail.sourceClue.mediaIds" :id="id" :key="String(id)" /></div></template></template>
+  <section v-else class="surface rescue-panel"><template v-if="caseDetail"><h2>救助事件 {{ caseDetail.id }}</h2><p>{{ statuses[caseDetail.status] }} · 紧急程度：{{ urgencies[caseDetail.urgency] }}</p><p>{{ caseDetail.summary }}</p><RouterLink :to="`/animals/${caseDetail.animalId}`">关联动物档案</RouterLink><template v-if="caseDetail.assessment"><h3>现场评估</h3><p>{{ caseDetail.assessment.facts }}</p><p>{{ caseDetail.assessment.measures }}</p></template><template v-if="caseDetail.sourceClue"><h3>授权现场信息</h3><p>{{ caseDetail.sourceClue.privateDetails?.preciseLocation }}</p><p>{{ caseDetail.sourceClue.privateDetails?.contact }}</p><div class="image-grid"><PrivateImage v-for="id in caseDetail.sourceClue.mediaIds" :id="id" :key="String(id)" /></div></template><RescueTasks v-if="qualified" :key="'tasks-' + caseDetail.id" :case-id="caseDetail.id" @membership-change="resourceAccessVersion++" /><RescueResources v-if="qualified" :key="'resources-' + caseDetail.id" :case-id="caseDetail.id" :access-version="resourceAccessVersion" /></template>
     <template v-else><h2>公开救助进展</h2><label>事件状态<select v-model="filter" @change="load()"><option value="">全部</option><option v-for="state in ['PENDING_ASSESSMENT','PENDING_DISPATCH','IN_PROGRESS','WAITING_EXTERNAL','MEDICAL','RECOVERING','RESOLVED','CANCELLED','REOPENED']" :key="state" :value="state">{{ statuses[state] }}</option></select></label><p v-if="!loading && !cases?.items.length">暂无事件</p><RouterLink v-for="item in cases?.items" :key="String(item.id)" class="rescue-row" :to="`/rescue/cases/${item.id}`"><strong>事件 {{ item.id }} · {{ statuses[item.status] }}</strong><span>紧急程度：{{ urgencies[item.urgency] }}</span></RouterLink><PaginationBar v-if="cases" v-bind="cases" :disabled="loading" @change="load" /></template></section>
 </template>
 <style scoped>

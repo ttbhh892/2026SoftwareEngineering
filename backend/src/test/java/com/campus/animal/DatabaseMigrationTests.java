@@ -33,8 +33,8 @@ class DatabaseMigrationTests {
                 statement.executeUpdate("INSERT INTO users(id,username,password_hash,nickname,status) VALUES(99001,'migration-user','test-only','migration','ACTIVE')");
             }
             var latest=Flyway.configure().dataSource(url,user,password).locations("classpath:db/migration").load();
-            // V1503 through V1509: main rescue intake plus the two community migrations.
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(7);
+            // V1503 through V1511 includes rescue task and resource history.
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(9);
             latest.validate();
             assertThat(latest.migrate().migrationsExecuted).isZero();
             try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT COUNT(*) FROM users WHERE id=99001")) {
@@ -42,9 +42,10 @@ class DatabaseMigrationTests {
             }
             try(var statement=connection.createStatement();var rows=statement.executeQuery("""
                 SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()
-                AND table_name IN ('activity_areas','animals','animal_clues','animal_clue_decisions','media_bindings')
+                AND table_name IN ('activity_areas','animals','animal_clues','animal_clue_decisions','media_bindings',
+                    'rescue_tasks','task_participants','rescue_task_history','rescue_resource_requests','rescue_resource_history')
                 """)) {
-                rows.next();assertThat(rows.getInt(1)).isEqualTo(5);
+                rows.next();assertThat(rows.getInt(1)).isEqualTo(10);
             }
             try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT COUNT(*) FROM activity_areas")) {
                 rows.next();assertThat(rows.getInt(1)).isZero();
