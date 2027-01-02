@@ -89,3 +89,5 @@ Copy-Item .env.example .env
 动物线索媒体核实与救助功能当前开发记录：[animalquery：#22/#39](docs/development/animalquery-ready-issues.md)。
 
 PR #74本轮同步main、迁移编号修正与最新验收见[同步记录](docs/development/pr74-main-sync.md)。
+
+#26在当前main上的专项验收（含资格409、失败重试、附件保护和手机详情）见[验收与提交记录](docs/development/issue26-acceptance.md)。

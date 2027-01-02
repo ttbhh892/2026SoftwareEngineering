@@ -1,0 +1,110 @@
+{
+  "timestamp": "2027-01-02T04:01:43.644Z",
+  "baseCommit": "4b4363fa7afa822d47148af2f4fe46fa1341d8e8",
+  "mainBaseline": "4b4363fa7afa822d47148af2f4fe46fa1341d8e8",
+  "mockEnabled": false,
+  "apiTarget": "http://127.0.0.1:8082",
+  "scopeIssues": [
+    25,
+    26
+  ],
+  "blockers": [],
+  "results": [
+    {
+      "name": "真实账号与临时区域、公开动物夹具初始化",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 匿名公开列表、分页、状态筛选",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "公开详情精确int64路由、刷新与404错误页面",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "普通用户无审核入口、直接访问审核页被拦截",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 真实公开区域接口与线索表单可用",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 真实上传组件、格式反馈与私密预览",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 无替身：真实区域、上传、带图提交与本人详情",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "真实本人线索列表、详情、刷新与他人访问404",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "志愿申请、管理员拒绝、本人重提与批准后资格生效",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#26 资格审核旧版本409：刷新确认且只写一次",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#26 审核队列读取失败可重试，不伪造业务成功",
+      "kind": "real-network-fault",
+      "passed": true
+    },
+    {
+      "name": "#26 附件读取失败阻止批准，恢复真实请求后可继续",
+      "kind": "real-network-fault",
+      "passed": true
+    },
+    {
+      "name": "#26 真实带图审核、管理员批准及公开图片读取",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "志愿者新建建议与管理员批准建档分离",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "关联目标分页选择、精确int64提交与批准关联",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "补充、拒绝、失效三种核实分支及原因校验",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "管理员退回与过期版本409不自动重放",
+      "kind": "real",
+      "passed": true
+    },
+    {
+      "name": "#25 真实区域与写入：响应丢失后幂等重试",
+      "kind": "real-network-fault",
+      "passed": true
+    },
+    {
+      "name": "375px主要页面无横向溢出、无脚本异常",
+      "kind": "real",
+      "passed": true
+    }
+  ],
+  "pageErrors": []
+}
