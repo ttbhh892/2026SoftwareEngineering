@@ -330,14 +330,15 @@ MVP尚未实现独立claim接口时，review可在同事务以CAS完成“领取
 | CLAIMED | 最后一人leave | WAITING，清空当前负责人，保留历史 |
 | IN_PROGRESS | 普通参与者leave | 保持进行中；负责人退出则必须按规则移交，否则暂停 |
 | IN_PROGRESS | 最后一人leave / pause | PAUSED；保存退出/阻塞原因 |
-| PAUSED | assign / resume | 有合格接手人且解除阻塞后IN_PROGRESS |
+| PAUSED | assign | 管理员指定合格负责人并建立参与关系，保持PAUSED |
+| PAUSED | resume | 管理员确认阻塞解除且负责人合格在岗，转IN_PROGRESS |
 | IN_PROGRESS | submitResult | PENDING_REVIEW |
 | PENDING_REVIEW | APPROVE | COMPLETED |
 | PENDING_REVIEW | RETURN_FOR_WORK | IN_PROGRESS，有有效执行人；无人时进入待协调处理 |
 | 任一未结束状态 | cancel | CANCELLED |
 | COMPLETED/CANCELLED | join/leave/progress等写入 | 拒绝409，不修改历史 |
 
-现有设计将assign和resume均描述为可能恢复执行。实现时明确：若assign携带“确认阻塞解除”的已评审语义，可同事务恢复；否则assign只建立接手关系，由resume单独恢复。不能让两入口对同一状态产生不同隐含结果；同步API说明、状态图及测试。
+实现中由 assign 建立接手关系并记录安排原因，由 resume 验证当前负责人仍具备能力且在岗后恢复执行。两次写入各自校验版本、保留历史并生成最小通知事件。任务详情按任务配置授权合格在岗参与者查看来源线索的位置和联系方式，退出后仍可访问本人参与历史。
 
 **join/leave实现：** 先锁task，再查询有效参与关系；写关系及task变更在同事务。数据库不能简单对(task_id, volunteer_id)设全局唯一，因为同一人退出后可再次加入。建议增加可空active标记的生成列唯一约束或独立有效参与表，历史另存。join/leave现有契约未必带客户端version，服务器行锁和唯一约束仍必须生效，不要求前端凭空提交未定义字段。
 

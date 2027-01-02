@@ -139,6 +139,7 @@ class AnimalCommunityReferenceIntegrationTests {
         }
         assertThat(db.queryForObject("SELECT COUNT(*) FROM community_posts WHERE author_id=?",Integer.class,user.id())).isZero();
         assertThat(db.queryForObject("SELECT COUNT(*) FROM animal_follows WHERE user_id=?",Integer.class,user.id())).isZero();
+        assertThat(communityEvents(user.id())).isZero();
         assertThat(db.queryForObject("SELECT COUNT(*) FROM idempotency_records WHERE user_id=?",Integer.class,user.id())).isZero();
         long postId = call(post("/api/v1/community/posts").header("Idempotency-Key",UUID.randomUUID().toString()),user,body(first),201).path("id").asLong();
         JsonNode post = call(get("/api/v1/community/posts/"+postId),null,null,200);
@@ -179,15 +180,27 @@ class AnimalCommunityReferenceIntegrationTests {
         call(post("/api/v1/community/posts").header("Idempotency-Key",UUID.randomUUID().toString()),author,rescueBody(first,id()),404);
         assertThat(db.queryForObject("SELECT COUNT(*) FROM community_posts WHERE author_id=?",Integer.class,author.id())).isZero();
         assertThat(db.queryForObject("SELECT COUNT(*) FROM idempotency_records WHERE user_id=?",Integer.class,author.id())).isZero();
+        assertThat(communityEvents(author.id())).isZero();
         long postId = call(post("/api/v1/community/posts").header("Idempotency-Key",UUID.randomUUID().toString()),author,rescueBody(first,event),201).path("id").asLong();
         JsonNode post = call(get("/api/v1/community/posts/"+postId),null,null,200);
         assertThat(post.path("referenceType").asText()).isEqualTo("RESCUE");
         assertThat(post.path("referenceId").asLong()).isEqualTo(event);
         call(put("/api/v1/community/posts/"+postId),author,Map.of("content","错误动物","version",0,"animalId",second),400);
+        call(put("/api/v1/community/posts/"+postId),reviewer,Map.of("content","越权编辑","version",0,"clearExtraReference",true),403);
+        call(put("/api/v1/community/posts/"+postId),author,Map.of("content","取消事件","version",0,"rescueEventId",cancelled),403);
+        call(put("/api/v1/community/posts/"+postId),author,Map.of("content","隐藏事件","version",0,"rescueEventId",hidden),404);
         assertThat(db.queryForObject("SELECT COUNT(*) FROM community_post_history WHERE post_id=?",Integer.class,postId)).isEqualTo(1);
+        assertThat(communityEvents(author.id())).isEqualTo(1);
+        assertThat(communityEvents(reviewer.id())).isZero();
         call(put("/api/v1/community/posts/"+postId),author,Map.of("content","取消补充关联","version",0,"clearExtraReference",true),200);
         assertThat(call(get("/api/v1/community/posts/"+postId),null,null,200).path("referenceType").asText()).isEqualTo("ANIMAL");
         assertThat(db.queryForObject("SELECT COUNT(*) FROM community_post_history WHERE post_id=?",Integer.class,postId)).isEqualTo(2);
+    }
+
+    private int communityEvents(long user) {
+        return db.queryForObject("""
+                SELECT COUNT(*) FROM notification_outbox WHERE recipient_id=? AND event_type LIKE 'community.%'
+                """, Integer.class, user);
     }
 
     private Map<String,Object> body(long animal) { return Map.of("postType","UPDATE","content","真实公开关联","animalId",animal,"visibility","PUBLIC"); }

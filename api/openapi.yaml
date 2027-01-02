@@ -330,6 +330,38 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/NotFound'}
         '400': {$ref: '#/components/responses/BadRequest'}
+  /animal-clues/{id}/history:
+    get:
+      tags: [Animal]
+      operationId: listAnimalClueHistory
+      summary: 查询有权查看的线索处理历史，按发生顺序分页
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200':
+          description: 线索历史
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/PageBase'
+                - type: object
+                  required: [items]
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        required: [version, action, status, createdAt]
+                        properties:
+                          version: {type: integer, minimum: 0}
+                          action: {type: string}
+                          status: {type: string}
+                          reason: {type: string, nullable: true}
+                          createdAt: {type: string, format: date-time}
+        '404': {$ref: '#/components/responses/NotFound'}
   /animal-clues/{id}/review:
     post:
       tags: [Animal]
@@ -739,6 +771,19 @@ paths:
       - $ref: '#/components/parameters/Id'
       security: []
   /rescue-cases/{id}/tasks:
+    get:
+      tags: [Rescue]
+      summary: 志愿者或管理员查询救助子任务（非参与者仅见任务摘要）
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      - {name: status, in: query, schema: {type: string, enum: [WAITING, CLAIMED, IN_PROGRESS, PAUSED, PENDING_REVIEW, COMPLETED, CANCELLED]}}
+      - {name: mine, in: query, description: 包括本人已经退出的任务, schema: {type: boolean, default: false}}
+      responses:
+        '200': {description: 子任务分页, content: {application/json: {schema: {$ref: '#/components/schemas/RescueTaskPage'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
     post:
       tags: [Rescue]
       summary: 创建救助子任务
@@ -751,6 +796,121 @@ paths:
       responses:
         '201': {description: 已创建, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
         '409': {$ref: '#/components/responses/Conflict'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /rescue-tasks/{id}:
+    get:
+      tags: [Rescue]
+      summary: 查询任务详情（负责人、历史及目标按权限展示）
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: 任务详情, content: {application/json: {schema: {$ref: '#/components/schemas/RescueTaskView'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /rescue-cases/{id}/resources:
+    get:
+      tags: [Rescue]
+      summary: 查询事件资源申请及状态汇总
+      description: 管理员和事件负责人可查看全量，其他志愿者可查看本人申请。
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: 资源申请及状态汇总, content: {application/json: {schema: {$ref: '#/components/schemas/RescueResourcePage'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      tags: [Rescue]
+      summary: 提交事件资源申请
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, quantity, purpose]
+              properties:
+                category: {type: string, enum: [VEHICLE, CAGE, MEDICINE, EXPENSE, OTHER]}
+                quantity: {type: integer, minimum: 1}
+                purpose: {type: string, minLength: 1, maxLength: 1000}
+      responses:
+        '201': {description: 资源申请已创建, content: {application/json: {schema: {$ref: '#/components/schemas/ResourceRef'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /rescue-resources/{id}:
+    get:
+      tags: [Rescue]
+      summary: 查看资源详情与使用审批记录
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: 资源详情, content: {application/json: {schema: {$ref: '#/components/schemas/RescueResource'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /rescue-resources/{id}/review:
+    post:
+      tags: [Rescue]
+      summary: 管理员审批资源申请，不得自审
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, quantity, reason, version]
+              properties:
+                decision: {type: string, enum: [APPROVE, REJECT]}
+                quantity: {type: integer, minimum: 0, description: 拒绝时须传 0}
+                reason: {type: string, minLength: 1, maxLength: 1000}
+                version: {type: integer, minimum: 0}
+      responses:
+        '200': {description: 资源记录已更新, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /rescue-resources/{id}/usage:
+    post:
+      tags: [Rescue]
+      summary: 登记领用、归还或耗用
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, quantity, reason, version]
+              properties:
+                action: {type: string, enum: [USE, RETURN, CONSUME]}
+                quantity: {type: integer, minimum: 1}
+                reason: {type: string, minLength: 1, maxLength: 1000}
+                version: {type: integer, minimum: 0}
+      responses:
+        '200': {description: 资源记录已更新, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /rescue-resources/{id}/close:
+    post:
+      tags: [Rescue]
+      summary: 核销剩余的未领用批准额度
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RescueTaskAction'}
+      responses:
+        '200': {description: 资源记录已更新, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
   /rescue-tasks/{id}/join:
     post:
       tags: [Rescue]
@@ -758,6 +918,8 @@ paths:
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '200': {description: 已加入, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
   /rescue-tasks/{id}/start:
     post:
@@ -811,9 +973,10 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/RescueTaskAssignment'}
       responses:
-        '200': {description: 接手人已记录，任务恢复执行, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
+        '200': {description: 接手人已记录，任务保持暂停，管理员确认后可单独恢复, content: {application/json: {schema: {$ref: '#/components/schemas/StatusResult'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
   /rescue-tasks/{id}/pause:
     post:
       tags: [Rescue]
@@ -1744,14 +1907,132 @@ components:
         animalId: {type: integer, format: int64}
         urgency: {type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL]}
         summary: {type: string, maxLength: 1000}
+    RescueResource:
+      type: object
+      required: [id, caseId, applicantId, category, purpose, status, version, requestedQuantity, approvedQuantity, usedQuantity, returnedQuantity, consumedQuantity, outstandingQuantity]
+      properties:
+        id: {type: integer, format: int64}
+        caseId: {type: integer, format: int64}
+        applicantId: {type: integer, format: int64}
+        category: {type: string, enum: [VEHICLE, CAGE, MEDICINE, EXPENSE, OTHER]}
+        status: {$ref: '#/components/schemas/RescueResourceStatus'}
+        purpose: {type: string}
+        version: {type: integer, minimum: 0}
+        requestedQuantity: {type: integer, minimum: 1}
+        approvedQuantity: {type: integer, minimum: 0}
+        usedQuantity: {type: integer, minimum: 0}
+        returnedQuantity: {type: integer, minimum: 0}
+        consumedQuantity: {type: integer, minimum: 0}
+        outstandingQuantity: {type: integer, minimum: 0}
+        createdAt: {type: string, format: date-time}
+        canReview: {type: boolean}
+        canApprove: {type: boolean}
+        canUse: {type: boolean}
+        canSettle: {type: boolean}
+        history:
+          type: array
+          description: 仅资源详情返回历史
+          items:
+            type: object
+            required: [version, actorId, action, quantity, reason, status, createdAt]
+            properties:
+              version: {type: integer, minimum: 0}
+              actorId: {type: integer, format: int64}
+              action: {type: string, enum: [APPLY, APPROVE, REJECT, USE, RETURN, CONSUME, CLOSE]}
+              quantity: {type: integer, minimum: 0}
+              reason: {type: string}
+              status: {$ref: '#/components/schemas/RescueResourceStatus'}
+              createdAt: {type: string, format: date-time}
+    RescueResourceStatus:
+      type: string
+      enum: [PENDING_REVIEW, APPROVED, REJECTED, CLOSED]
+    RescueResourcePage:
+      allOf:
+      - $ref: '#/components/schemas/PageBase'
+      - type: object
+        required: [items, canApply, summary]
+        properties:
+          items: {type: array, items: {$ref: '#/components/schemas/RescueResource'}}
+          canApply: {type: boolean}
+          summary:
+            type: array
+            items:
+              type: object
+              required: [status, count]
+              properties:
+                status: {$ref: '#/components/schemas/RescueResourceStatus'}
+                count: {type: integer, minimum: 0}
     RescueTaskCreate:
       type: object
       required: [taskType, requiredCapability, deadline]
       properties:
         taskType: {type: string, enum: [FIELD_CHECK, TRANSPORT, MEDICAL, SUPPLY, FOSTER, FOLLOW_UP]}
-        requiredCapability: {type: string}
+        requiredCapability: {type: string, enum: [FEEDING, TRANSPORT, MEDICAL_ASSIST, FOSTER, FOLLOW_UP]}
         leaderId: {type: integer, format: int64}
         deadline: {type: string, format: date-time}
+        goal: {type: string, maxLength: 1000}
+        privateScope: {type: string, enum: [MANAGERS_ONLY, ACTIVE_PARTICIPANTS], default: MANAGERS_ONLY}
+    RescueTaskView:
+      type: object
+      required: [id, caseId, taskType, requiredCapability, deadline, status, version, joined, participantCount]
+      properties:
+        id: {type: integer, format: int64}
+        caseId: {type: integer, format: int64}
+        taskType: {type: string, enum: [FIELD_CHECK, TRANSPORT, MEDICAL, SUPPLY, FOSTER, FOLLOW_UP]}
+        requiredCapability: {type: string, enum: [FEEDING, TRANSPORT, MEDICAL_ASSIST, FOSTER, FOLLOW_UP]}
+        deadline: {type: string, format: date-time}
+        status: {type: string, enum: [WAITING, CLAIMED, IN_PROGRESS, PAUSED, PENDING_REVIEW, COMPLETED, CANCELLED]}
+        version: {type: integer, minimum: 0}
+        joined: {type: boolean}
+        canJoin: {type: boolean}
+        canLeave: {type: boolean}
+        canAssign: {type: boolean}
+        canStart: {type: boolean}
+        canResume: {type: boolean}
+        canPause: {type: boolean}
+        canCancel: {type: boolean}
+        privateDetails:
+          type: object
+          description: 仅任务详情返回，按现场信息范围与当前任务权限授权
+          properties:
+            preciseLocation: {type: string, nullable: true}
+            contact: {type: string, nullable: true}
+        participantCount: {type: integer, minimum: 0}
+        goal: {type: string, nullable: true}
+        leaderId: {type: integer, format: int64, nullable: true}
+        participants:
+          type: array
+          description: 事件负责人和管理员见全量记录，其他志愿者见本人记录，包括退出历史
+          items:
+            type: object
+            required: [id, userId, joinedAt]
+            properties:
+              id: {type: integer, format: int64}
+              userId: {type: integer, format: int64}
+              joinedAt: {type: string, format: date-time}
+              leftAt: {type: string, format: date-time, nullable: true}
+              leaveReason: {type: string, nullable: true}
+        history:
+          type: array
+          items:
+            type: object
+            required: [version, operatorId, action, status, createdAt]
+            properties:
+              version: {type: integer, minimum: 0}
+              operatorId: {type: integer, format: int64}
+              action: {type: string}
+              status: {type: string}
+              leaderId: {type: integer, format: int64, nullable: true}
+              reason: {type: string, nullable: true}
+              createdAt: {type: string, format: date-time}
+    RescueTaskPage:
+      allOf:
+      - $ref: '#/components/schemas/PageBase'
+      - type: object
+        required: [items]
+        properties:
+          items: {type: array, items: {$ref: '#/components/schemas/RescueTaskView'}}
+          canManage: {type: boolean}
     ProgressCreate:
       type: object
       required: [content]

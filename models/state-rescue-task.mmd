@@ -13,7 +13,8 @@ stateDiagram-v2
     claimed --> inProgress : 负责人开始执行
     inProgress --> paused : 等待资源、医疗或条件变化
     inProgress --> paused : 最后一名参与者退出，等待管理员协调
-    paused --> inProgress : 阻塞条件解除且有参与者接手
+    paused --> paused : 管理员安排合格负责人接手
+    paused --> inProgress : 管理员确认阻塞解除且负责人在岗
     inProgress --> pendingReview : 参与者提交结果
     pendingReview --> inProgress : 管理员退回继续处理
     pendingReview --> completed : 管理员验收通过

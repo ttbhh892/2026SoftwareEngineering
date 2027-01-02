@@ -84,3 +84,14 @@
 | FR-RESCUE-01～03、UC-06、#39 | V1507、RescueService、RescueAnimalPort、救助提交/评估/事件页面；RescueIntegrationTests与浏览器记录 | #40～#43未展开；#39待远端CI和非作者评审合并后关闭 |
 
 交付范围、角色与测试结果见[#22/#39验收记录](../development/animalquery-ready-issues.md)。
+
+## 成员 B 救助与社区联调补充（2027-01-02）
+
+| 需求与用例 | 实现及验收证据 |
+|---|---|
+| FR-RESCUE-04～06、UC-07、#40 | V1510、RescueTaskService、救助事件任务看板。验证资格、并发认领、退出、接手、参与历史与任务现场信息授权。 |
+| FR-RESCUE-07、UC-07、#41 | 开始、暂停、恢复、取消已实现。进度、结果验收与事件聚合待开发。 |
+| FR-RESCUE-08、UC-20、#43 | V1511、RescueResourceService、救助资源面板。验证申请、管理员审批、出入记录、结算和事务审计。 |
+| FR-COMM-01/02/06/11、UC-14、#76/#77 | 动物及救助生产公开引用端口、真实数据库和 Redis 的社区发布、编辑、关注及回滚测试。 |
+
+复跑条件及浏览器证据见[本轮验收记录](../development/member-b-acceptance-20270102.md)。

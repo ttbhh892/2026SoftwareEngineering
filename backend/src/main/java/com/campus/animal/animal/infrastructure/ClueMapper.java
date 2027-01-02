@@ -1,5 +1,6 @@
 package com.campus.animal.animal.infrastructure;
 
+import com.campus.animal.animal.application.ClueHistoryEntry;
 import java.time.Instant;
 import java.util.List;
 import org.apache.ibatis.annotations.*;
@@ -47,6 +48,20 @@ public interface ClueMapper {
     @Select("<script>SELECT COUNT(*) FROM animal_clues " + FILTER + "</script>")
     long count(@Param("actorId") long actorId, @Param("admin") boolean admin,
             @Param("view") String view, @Param("status") String status);
+    @Select("""
+        SELECT version,action,status,reason,createdAt FROM (
+            SELECT 0 AS version,'SUBMIT' AS action,'PENDING_VERIFICATION' AS status,
+                NULL AS reason,created_at AS createdAt FROM animal_clues WHERE id=#{id}
+            UNION ALL
+            SELECT resulting_version AS version,action,to_status AS status,reason,created_at AS createdAt
+                FROM animal_clue_decisions WHERE clue_id=#{id}
+        ) AS entries ORDER BY version LIMIT #{size} OFFSET #{offset}
+        """)
+    List<ClueHistoryEntry> history(@Param("id") long id, @Param("size") int size, @Param("offset") long offset);
+
+    @Select("SELECT 1 + COUNT(*) FROM animal_clue_decisions WHERE clue_id=#{id}")
+    long historyCount(long id);
+
     @Insert("""
         INSERT INTO animal_clue_decisions(id,clue_id,operator_id,action,from_status,to_status,
             target_animal_id,reason,resulting_version,request_id,created_at)

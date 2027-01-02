@@ -34,6 +34,12 @@ public class AnimalClueController {
     }
     @GetMapping("/{id}")
     public ClueResponse get(@AuthenticationPrincipal CurrentUser actor,@PathVariable long id) { return query.get(actor,id); }
+    @GetMapping("/{id}/history")
+    public AnimalPage<ClueHistoryEntry> history(@AuthenticationPrincipal CurrentUser actor,@PathVariable long id,
+            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+        return query.history(actor,id,PageQuery.of(page,size,"createdAt,asc"));
+    }
+
     @PostMapping("/{id}/review")
     public ClueCommands.StatusResult review(@AuthenticationPrincipal CurrentUser actor,@PathVariable long id,
             @Valid @RequestBody ClueCommands.Review cmd,HttpServletRequest request) {
