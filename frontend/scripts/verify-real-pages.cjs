@@ -2,12 +2,14 @@ const {spawn,execFileSync}=require('node:child_process');
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');const {randomBytes,randomUUID}=require('node:crypto');
 const {chromium}=require('playwright');
 const cwd=path.resolve(__dirname,'..'),port=Number(process.env.E2E_PORT||5184),base='http://127.0.0.1:'+port;
+const apiTarget=process.env.E2E_API_TARGET||'http://localhost:8080';
 const mysqlContainer=process.env.E2E_MYSQL_CONTAINER||'campus-animal-platform-mysql-core-1';
 const minioContainer=process.env.E2E_MINIO_CONTAINER||'campus-animal-platform-minio-1';
 const evidence=path.resolve(process.env.E2E_EVIDENCE_DIR||path.join(cwd,'.e2e-artifacts/latest'));fs.mkdirSync(evidence,{recursive:true});
 const configPath=path.join(evidence,'preview.config.mts');
 const configImport=path.relative(evidence,path.join(cwd,'vite.config.ts')).replaceAll('\\','/');
-fs.writeFileSync(configPath,'import config from '+JSON.stringify(configImport.startsWith('.')?configImport:'./'+configImport)+';\nexport default {...config,cacheDir:'+JSON.stringify(path.join(evidence,'.vite-cache'))+',server:{...config.server,host:"127.0.0.1",port:'+port+',strictPort:true}};');
+fs.writeFileSync(configPath,`import config from ${JSON.stringify(configImport.startsWith('.')?configImport:'./'+configImport)};
+export default {...config,cacheDir:${JSON.stringify(path.join(evidence,'.vite-cache'))},server:{...config.server,host:"127.0.0.1",port:${port},strictPort:true,proxy:{...config.server.proxy,"/api":{...config.server.proxy["/api"],target:${JSON.stringify(apiTarget)}}}}};`);
 const prefix='weball_'+Date.now().toString(36)+'_'+randomBytes(2).toString('hex');
 const names=[prefix+'_user',prefix+'_admin',prefix+'_other'];const password='E2e!'+randomBytes(12).toString('hex');
 const area=(BigInt(Date.now())*1000000n+BigInt(parseInt(randomBytes(2).toString('hex'),16))).toString();
@@ -50,7 +52,7 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
   await guest.goto(base+'/animals/9223372036854775807');await guest.getByRole('alert').waitFor();await guest.goto(base+'/animals/'+animalId);
  });
  await check('普通用户无审核入口、直接访问审核页被拦截',async()=>{
-  await logIn(user,names[0]);assert.equal(await user.getByRole('link',{name:'最终批准',exact:true}).count(),0);await go(user,'/reviews/clues');await user.waitForURL(u=>u.pathname==='/workspace');await request('/animal-clues?view=VERIFICATION',403,{token:userToken});await request('/animal-clues?view=PENDING_APPROVAL',403,{token:userToken});await snap(user,'04-workspace');
+  await logIn(user,names[0]);assert.equal(await user.getByRole('link',{name:'最终批准',exact:true}).count(),0);await go(user,'/reviews/clues');await user.waitForURL(u=>u.pathname==='/workspace');await request('/animal-clues?view=VERIFICATION',403,{token:userToken});await request('/animal-clues?view=PENDING_APPROVAL',403,{token:userToken});await request('/admin/volunteer-applications',403,{token:userToken});await go(user,'/admin/volunteer-applications');await user.waitForURL(u=>u.pathname==='/workspace');await go(user,'/admin/clues');await user.waitForURL(u=>u.pathname==='/workspace');await snap(user,'04-workspace');
  });
  await check('#25 真实公开区域接口与线索表单可用',async()=>{
   const publicAreas=await request('/activity-areas',200);assert.ok(publicAreas.some(a=>String(a.id)===area));assert.ok(publicAreas.every(a=>Object.keys(a).every(k=>['id','publicName'].includes(k))));
@@ -79,13 +81,34 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
   await admin.getByRole('button',{name:'刷新',exact:true}).click();await admin.locator('.review-item').filter({hasText:userId}).getByRole('button',{name:'查看并审核 →'}).click();await admin.getByLabel('审核说明').fill('可参与时段已核实');await snap(admin,'09-volunteer-review');await admin.getByRole('button',{name:'确认通过',exact:true}).click();await admin.getByText('申请已通过，对应志愿者资格已生效。').waitFor();
   await user.getByRole('button',{name:'刷新申请状态',exact:true}).click();await user.getByRole('heading',{name:'志愿者资格已生效',exact:true}).waitFor();await user.getByRole('link',{name:'线索核实',exact:true}).waitFor();
  });
- await check('#26 真实带图审核、管理员批准及公开图片读取',async()=>{
+ await check('#26 资格审核旧版本409：刷新确认且只写一次',async()=>{
+  const otherId=String((await request('/auth/me',200,{token:otherToken})).userId);
+  const application=await request('/volunteer-applications',201,{method:'POST',token:otherToken,body:{capabilities:['FEEDING'],reason:prefix+' qualification conflict'}});
+  await request('/admin/volunteer-applications/'+application.id+'/review',403,{method:'POST',token:otherToken,body:{decision:'APPROVE',reason:'not authorized',version:0}});
+  await go(admin,'/admin/volunteer-applications');await admin.getByRole('button',{name:'刷新',exact:true}).click();await admin.locator('.review-item').filter({hasText:'申请人 #'+otherId}).getByRole('button',{name:'查看并审核 →'}).click();await admin.getByLabel('审核说明').fill('界面仍保留旧版本');await admin.setViewportSize({width:375,height:812});assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'mobile qualification detail overflow');await snap(admin,'28-mobile-qualification-detail');await admin.setViewportSize({width:1440,height:1000});
+  await request('/admin/volunteer-applications/'+application.id+'/review',200,{method:'POST',token:adminToken,body:{decision:'REJECT',reason:'另一请求已审核',version:0}});
+  let writes=0;const counter=req=>{if(req.method()==='POST'&&req.url().endsWith('/volunteer-applications/'+application.id+'/review'))writes++};admin.on('request',counter);
+  const [conflict]=await Promise.all([admin.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/volunteer-applications/'+application.id+'/review')),admin.getByRole('button',{name:'确认通过',exact:true}).click()]);assert.equal(conflict.status(),409);await admin.getByText('该申请已被处理或版本发生变化。列表已刷新，请重新选择，不会自动重试审核。',{exact:true}).waitFor();assert.equal(writes,1);admin.off('request',counter);await admin.getByRole('heading',{name:'暂时没有待审核申请',exact:true}).waitFor();await snap(admin,'25-volunteer-version-conflict');
+ });
+ await check('#26 审核队列读取失败可重试，不伪造业务成功',async()=>{
+  await admin.route('**/api/v1/animal-clues*',route=>{
+   const url=new URL(route.request().url());if(route.request().method()==='GET'&&url.pathname.endsWith('/animal-clues')&&url.searchParams.get('view')==='PENDING_APPROVAL')return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({code:'SERVICE_UNAVAILABLE',message:'验收：列表响应暂不可用',requestId:'issue26-list-response-fault'})});return route.continue();
+  },{times:1});
+  await go(admin,'/admin/clues');await admin.getByRole('alert').filter({hasText:'issue26-list-response-fault'}).waitFor();await snap(admin,'26-review-list-retry');
+  const [response]=await Promise.all([admin.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname.endsWith('/animal-clues')),admin.getByRole('button',{name:'重新加载',exact:true}).click()]);assert.equal(response.status(),200);await admin.getByRole('alert').waitFor({state:'hidden'});
+ },'real-network-fault');
+ await check('#26 附件读取失败阻止批准，恢复真实请求后可继续',async()=>{
   await go(user,'/reviews/clues');await selectClue(user,clues.image.id);await user.getByLabel('处理说明').fill('联调生成图片，核实为测试夹具');await submitReview(user);
-  await go(admin,'/admin/clues');await selectClue(admin,clues.image.id);const mediaResponse=await api.get(base+'/api/v1/media/'+mediaId,{headers:{Authorization:'Bearer '+adminToken}});
+  await admin.route('**/api/v1/media/'+mediaId,route=>route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({code:'NOT_FOUND',message:'验收：附件响应不可用',requestId:'issue26-image-response-fault'})}),{times:1});
+  await go(admin,'/admin/clues');await admin.getByRole('button',{name:'刷新',exact:true}).click();await selectClue(admin,clues.image.id);await admin.getByText('图片暂不可查看',{exact:true}).waitFor();assert.equal(await admin.getByRole('button',{name:'确认批准',exact:true}).isDisabled(),true);assert.equal((await request('/animal-clues/'+clues.image.id,200,{token:userToken})).status,'PENDING_APPROVAL');await snap(admin,'27-unreadable-image-protection');
+  await admin.getByRole('button',{name:'关闭线索详情',exact:true}).click();await selectClue(admin,clues.image.id);await admin.locator('.private-image img').waitFor();assert.equal(await admin.getByRole('button',{name:'确认批准',exact:true}).isDisabled(),false);
+ },'real-network-fault');
+ await check('#26 真实带图审核、管理员批准及公开图片读取',async()=>{
+  const mediaResponse=await api.get(base+'/api/v1/media/'+mediaId,{headers:{Authorization:'Bearer '+adminToken}});
   if(mediaResponse.status()!==200){assert.equal(mediaResponse.status(),404);await admin.getByText('图片暂不可查看',{exact:true}).waitFor();assert.equal(await admin.getByRole('button',{name:'确认批准',exact:true}).isDisabled(),true);blockers.push({issue:26,dependency:28,code:'REVIEWER_MEDIA_404',detail:'待批准线索的有权管理员无法读取附件，返回404；需D与B提供按业务对象授权读取'});await snap(admin,'23-review-image-blocked');}
   else {
    await admin.locator('.private-image img').waitFor();await snap(admin,'23-review-image-visible');
-   await admin.getByLabel('动物种类').selectOption('CAT');await admin.getByLabel('档案名称').fill(prefix+' 图片档案');
+   await admin.getByLabel('动物种类').selectOption('CAT');await admin.getByLabel('档案名称').fill(prefix+' 图片档案');await admin.setViewportSize({width:375,height:812});assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'mobile final approval detail overflow');await snap(admin,'29-mobile-final-approval');await admin.setViewportSize({width:1440,height:1000});
    const approved=admin.waitForResponse(r=>r.url().endsWith('/approve')&&r.request().method()==='POST');await admin.getByRole('button',{name:'确认批准',exact:true}).click();assert.equal((await approved).status(),200);
    assert.equal((await request('/animal-clues/'+clues.image.id,200,{token:userToken})).status,'CREATED_ANIMAL');
    const publicImage=await api.get(base+'/api/v1/media/'+mediaId);assert.equal(publicImage.status(),200);assert.ok((publicImage.headers()['content-type']||'').startsWith('image/'));await snap(admin,'24-image-approved');
@@ -131,5 +154,5 @@ function clueBody(appearance,mediaIds=[]){return '{"areaId":'+area+',"appearance
   for(const key of keys)execFileSync('docker',['exec',minioContainer,'sh','-c','mc alias set e2e http://localhost:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc rm "e2e/campus-media/$1"','sh',key],{stdio:'pipe',windowsHide:true});
   sql('START TRANSACTION; DELETE FROM media_bindings WHERE media_id IN (SELECT id FROM media_files WHERE owner_id IN ('+ids+')); DELETE FROM animal_clue_decisions WHERE clue_id IN (SELECT id FROM animal_clues WHERE reporter_id IN ('+ids+')); DELETE FROM animal_clues WHERE reporter_id IN ('+ids+'); DELETE FROM animals WHERE area_id='+area+'; DELETE FROM activity_areas WHERE id='+area+'; DELETE FROM volunteer_applications WHERE applicant_id IN ('+ids+'); DELETE FROM volunteer_capabilities WHERE user_id IN ('+ids+'); DELETE FROM audit_logs WHERE operator_id IN ('+ids+'); DELETE FROM notification_outbox WHERE recipient_id IN ('+ids+'); DELETE FROM idempotency_records WHERE user_id IN ('+ids+'); DELETE FROM media_files WHERE owner_id IN ('+ids+'); DELETE FROM auth_sessions WHERE user_id IN ('+ids+'); DELETE FROM user_roles WHERE user_id IN ('+ids+'); DELETE FROM users WHERE username IN ('+list+'); COMMIT;');console.log('CLEANUP temporary users, media objects and business fixtures removed');
  }catch(e){console.error('CLEANUP FAILED',e.message.slice(0,250));process.exitCode=1}
- fs.writeFileSync(evidence+'/results.json',JSON.stringify({timestamp:new Date().toISOString(),baseCommit:execFileSync('git',['rev-parse','HEAD'],{cwd,encoding:'utf8',windowsHide:true}).trim(),mainBaseline:execFileSync('git',['rev-parse','origin/main'],{cwd,encoding:'utf8',windowsHide:true}).trim(),mockEnabled:false,scopeIssues:[25,26],blockers,results,pageErrors:errors},null,2));console.log('RESULT',results.filter(r=>r.passed).length+'/'+results.length,'BLOCKERS',blockers.length);if(blockers.length&&!process.exitCode)process.exitCode=2;
+ fs.writeFileSync(evidence+'/results.json',JSON.stringify({timestamp:new Date().toISOString(),baseCommit:execFileSync('git',['rev-parse','HEAD'],{cwd,encoding:'utf8',windowsHide:true}).trim(),mainBaseline:execFileSync('git',['rev-parse','origin/main'],{cwd,encoding:'utf8',windowsHide:true}).trim(),mockEnabled:false,apiTarget,scopeIssues:[25,26],blockers,results,pageErrors:errors},null,2));console.log('RESULT',results.filter(r=>r.passed).length+'/'+results.length,'BLOCKERS',blockers.length);if(blockers.length&&!process.exitCode)process.exitCode=2;
 });

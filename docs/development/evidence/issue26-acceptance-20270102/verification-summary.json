@@ -1,0 +1,136 @@
+{
+  "mainBaseline": "4b4363fa7afa822d47148af2f4fe46fa1341d8e8",
+  "scopeIssue": 26,
+  "backend": {
+    "tests": 74,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "backendSuites": [
+    {
+      "suite": "com.campus.animal.animal.AnimalDomainTests",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.AnimalCommunityReferenceIntegrationTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.AnimalIntegrationTests",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.AnimalMediaIntegrationTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.community.CommunityRateLimiterTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.CommunityIntegrationTests",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.DatabaseMigrationTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.MemberAIntegrationTests",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.ModularityTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.RealMediaWorkflowTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.RescueIntegrationTests",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.support.media.ImageSanitizerTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.support.media.MediaIntegrationTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.support.media.MediaServiceTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.animal.notification.api.EventEnvelopeTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "frontendUnitTests": 33,
+  "typecheck": "passed via production build",
+  "productionBuild": "passed",
+  "realPageRegression": {
+    "passed": 19,
+    "total": 19,
+    "realCases": 16,
+    "transportFaultCases": 3,
+    "blockers": [],
+    "pageErrors": []
+  },
+  "productionBusinessMockEnabled": false,
+  "apiTarget": "http://127.0.0.1:8082",
+  "isolatedDatabase": "campus_pr74_main_sync",
+  "prSubmission": "acceptance script and evidence only; feature code already in main",
+  "deferredIssues": [
+    31,
+    32
+  ]
+}
